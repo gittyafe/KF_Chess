@@ -39,3 +39,7 @@ build/
 .DS_Store
 ### Local secrets ###
 .env
+
+### Local runtime files ###
+logs/
+.idea/dbnavigator.xml

@@ -7,7 +7,7 @@ $ErrorActionPreference = "Stop"
 $projectDir = Split-Path -Parent $PSScriptRoot
 $jdkBin     = "C:\Program Files\Java\jdk-22\bin"
 $mvn        = "C:\Program Files\JetBrains\IntelliJ IDEA Community Edition 2025.2.6.2\plugins\maven\lib\maven3\bin\mvn.cmd"
-$appVersion = "1.0.0"
+$appVersion = "1.0.1"
 
 $work    = Join-Path $projectDir "target\client"
 $libDir  = Join-Path $work "lib"

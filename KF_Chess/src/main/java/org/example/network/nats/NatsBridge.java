@@ -18,7 +18,8 @@ public class NatsBridge {
     private static final String NATS_URL = System.getenv().getOrDefault("NATS_URL", "nats://localhost:4222");
 
     /** How long the first connection attempt keeps retrying, e.g. while the NATS container is still starting. */
-    private static final Duration STARTUP_RETRY_WINDOW = Duration.ofSeconds(60);
+    private static final Duration STARTUP_RETRY_WINDOW = Duration.ofSeconds(
+            Long.parseLong(System.getenv().getOrDefault("NATS_STARTUP_RETRY_SECONDS", "0")));
     private static final Duration STARTUP_RETRY_DELAY = Duration.ofSeconds(1);
 
     private static volatile Connection nc;

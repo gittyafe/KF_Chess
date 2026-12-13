@@ -35,6 +35,7 @@ services:
       DB_URL: jdbc:postgresql://postgres:5432/kfchess
       REDIS_HOST: redis
       NATS_URL: nats://nats:4222
+      NATS_STARTUP_RETRY_SECONDS: "60"
     ports:
       - "8080:8080"
     depends_on:

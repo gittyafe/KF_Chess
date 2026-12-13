@@ -1,9 +1,12 @@
 package org.example.app;
 
+import org.example.bus.GameEventBus;
+import org.example.bus.GameServerEvents;
 import org.example.controllers.NetworkController;
 import org.example.engines.GameHistoryManager;
 import org.example.models.Role;
 import org.example.network.client.ChessWebSocketClient;
+import org.example.network.client.ServerAddress;
 import org.example.view.*;
 
 public class MainGUI {
@@ -12,7 +15,6 @@ public class MainGUI {
     private static final int BOARD_SIZE_PX = 650;
     private static final int PIECE_MARGIN_PX = 10;
     private static final String BOARD_IMAGE = "/board.png";
-    private static final String SERVER_URL = "ws://localhost:8080/chess";
 
     public static void main(String[] args) {
         // 1. אתחול מנועים ותשתיות תצוגה
@@ -36,11 +38,19 @@ public class MainGUI {
         // 3. יצירת חלון הלובי וחיבורו לשכבת התקשורת
         LobbyWindow lobbyWindow = new LobbyWindow(new LobbyWindow.LobbyEventListener() {
             @Override
-            public void onLoginRequested(String username, String password) {
+            public void onLoginRequested(String serverAddress, String username, String password) {
                 lifecycleManager.setCurrentUsername(username);
 
-                // מתחברים לשרת ושולחים בקשת LOGIN נקי
-                networkClient.connect(SERVER_URL);
+                // מתחברים לשרת שהמשתמש הזין ושולחים בקשת LOGIN נקי
+                String serverUrl;
+                try {
+                    serverUrl = ServerAddress.toWebSocketUrl(serverAddress);
+                } catch (IllegalArgumentException e) {
+                    GameEventBus.getInstance().publish(GameServerEvents.LOGIN_REJECTED, e.getMessage());
+                    return;
+                }
+                ServerAddress.save(serverAddress);
+                networkClient.connect(serverUrl);
                 networkClient.sendLogin(username, password);
             }
 

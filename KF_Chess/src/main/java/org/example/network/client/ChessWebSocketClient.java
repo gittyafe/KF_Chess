@@ -54,13 +54,27 @@ public class ChessWebSocketClient implements WebSocket.Listener {
 
     public void connect(String serverUrl) {
         this.serverUrl = serverUrl;
+        URI uri;
+        try {
+            uri = URI.create(serverUrl);
+        } catch (IllegalArgumentException e) {
+            reportConnectFailure(serverUrl, e);
+            return;
+        }
         HttpClient.newHttpClient().newWebSocketBuilder()
-                .buildAsync(URI.create(serverUrl), this)
+                .buildAsync(uri, this)
                 .thenAccept(ws -> this.webSocket = ws)
                 .exceptionally(ex -> {
-                    log.error("[CLIENT ERROR] Failed to connect: {}", ex.getMessage());
+                    reportConnectFailure(serverUrl, ex);
                     return null;
                 });
+    }
+
+    /** Tells the player (via the lobby's login-error dialog) that the server could not be reached. */
+    private void reportConnectFailure(String serverUrl, Throwable cause) {
+        log.error("[CLIENT ERROR] Failed to connect to {}: {}", serverUrl, cause.getMessage());
+        GameEventBus.getInstance().publish(GameServerEvents.LOGIN_REJECTED,
+                "Could not connect to server " + serverUrl + ". Check the address and that the server is running.");
     }
 
     private CompletableFuture<Void> attemptReconnect() {

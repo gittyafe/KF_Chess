@@ -55,7 +55,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * interface with a "local" and a "remote/NATS-proxy" implementation (or
  * equivalent), so join operations become request/reply over NATS when
  * the target room isn't local -- a genuine cross-cutting change to
- * {@code AuthHandler}, {@code MessageHandler}, and {@code
+ * {@code AuthHandler}, {@code RoomHandler}, and {@code
  * MatchmakingManager} as well, not just this class. Flagging it clearly
  * rather than guessing at that redesign unilaterally.
  */

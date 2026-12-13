@@ -32,14 +32,14 @@ class ControllerTest {
         @Test
         @DisplayName("First click on a cell with a piece should select it")
         void click_FirstTimeOnPiece_SelectsPiece() {
-            // Arrange - קואורדינטות (150, 250) מתורגמות לפיקסלים: עמודה 1, שורה 2
+            // Arrange - click(col, row) receives board cells, not pixels
             Position targetPos = new Position(2, 1);
             Piece dummyPiece = new Piece(1, 'w', 'P', targetPos);
 
             when(gameEngine.getPieceAt(any(Position.class))).thenReturn(dummyPiece);
 
             // Act
-            controller.click(150, 250);
+            controller.click(1, 2); // col=1, row=2
 
             // Assert - מוודאים שהקונטרולר פנה למנוע לבדוק אם יש כלי במיקום הנכון
             verify(gameEngine, times(1)).getPieceAt(argThat(pos -> pos.equals(targetPos)));
@@ -54,7 +54,7 @@ class ControllerTest {
             when(gameEngine.getPieceAt(any(Position.class))).thenReturn(null);
 
             // Act
-            controller.click(50, 50); // row=0, col=0
+            controller.click(0, 0);
 
             // Assert
             verify(gameEngine).getPieceAt(argThat(pos -> pos.equals(targetPos)));
@@ -68,7 +68,7 @@ class ControllerTest {
             Position srcPos = new Position(0, 0);
             Piece piece = new Piece(1, 'w', 'R', srcPos);
             when(gameEngine.getPieceAt(any(Position.class))).thenReturn(piece);
-            controller.click(50, 50);
+            controller.click(0, 0);
 
             // לחיצה שנייה ליעד בשורה 0, עמודה 5
             Position destPos = new Position(0, 5);
@@ -76,13 +76,18 @@ class ControllerTest {
             when(gameEngine.requestMove(any(Position.class), any(Position.class))).thenReturn(successResponse);
 
             // Act
-            controller.click(550, 50);
+            controller.click(5, 0);
 
             // Assert - מוודאים שהתבצעה פנייה למנוע עם מיקום המקור והיעד הנכונים
             verify(gameEngine).requestMove(
                     argThat(p -> p.equals(srcPos)),
                     argThat(p -> p.equals(destPos))
             );
+
+            // Selection was cleared: the next click is a fresh selection, not another move
+            controller.click(3, 3);
+            verify(gameEngine).getPieceAt(new Position(3, 3));
+            verify(gameEngine, times(1)).requestMove(any(), any());
         }
 
         @Test
@@ -92,7 +97,7 @@ class ControllerTest {
             Position firstPos = new Position(0, 0);
             Piece firstPiece = new Piece(1, 'w', 'R', firstPos);
             when(gameEngine.getPieceAt(any(Position.class))).thenReturn(firstPiece);
-            controller.click(50, 50);
+            controller.click(0, 0);
 
             // לחיצה שנייה על משבצת של כלי מאותו צבע (0,2)
             Position secondPos = new Position(0, 2);
@@ -100,13 +105,32 @@ class ControllerTest {
             when(gameEngine.requestMove(any(Position.class), any(Position.class))).thenReturn(sameColorResponse);
 
             // Act
-            controller.click(250, 50);
+            controller.click(2, 0);
 
             // Assert
             verify(gameEngine).requestMove(
                     argThat(p -> p.equals(firstPos)),
                     argThat(p -> p.equals(secondPos))
             );
+
+            // The newly selected ally is now the source of the next move
+            controller.click(2, 5);
+            verify(gameEngine).requestMove(secondPos, new Position(5, 2));
+        }
+
+        @Test
+        @DisplayName("A rejected move clears the selection")
+        void click_InvalidMove_ClearsSelection() {
+            when(gameEngine.getPieceAt(any(Position.class))).thenReturn(new Piece(1, 'w', 'R', new Position(0, 0)));
+            when(gameEngine.requestMove(any(Position.class), any(Position.class)))
+                    .thenReturn(new MoveRequest(MoveStatus.INVALID_MOVE, false));
+            controller.click(0, 0);
+            controller.click(1, 1);
+
+            controller.click(4, 4);
+
+            verify(gameEngine).getPieceAt(new Position(4, 4));
+            verify(gameEngine, times(1)).requestMove(any(), any());
         }
     }
 
@@ -117,11 +141,11 @@ class ControllerTest {
         @Test
         @DisplayName("Jump action should forward correct board positions to GameEngine")
         void jump_ValidCoordinates_DelegatesToGameEngine() {
-            // Arrange - x=450 (col=4), y=350 (row=3)
+            // Arrange - jump(col=4, row=3)
             Position targetPos = new Position(3, 4);
 
             // Act
-            controller.jump(450, 350);
+            controller.jump(4, 3);
 
             // Assert
             verify(gameEngine, times(1)).jumpRequest(argThat(pos -> pos.equals(targetPos)));

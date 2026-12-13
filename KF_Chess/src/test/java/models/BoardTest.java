@@ -1,4 +1,6 @@
-package org.example.models;
+package models;
+
+import org.example.models.*;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -201,11 +203,11 @@ class BoardTest {
         }
 
         @Test
-        @DisplayName("Should fail when trying to move a piece to a cell occupied by another piece")
-        void movePiece_DestinationOccupiedByAnother_ReturnsFalse() {
-            // Arrange
+        @DisplayName("movePiece only relocates; resolving what was on the destination is GameEngine's job")
+        void movePiece_DestinationOccupied_RelocatesWithoutResolvingCapture() {
+            // Arrange - GameEngine.arrivedPiece removes the captured piece *before* calling movePiece
             Piece rook = new Piece(1, 'W', 'R', new Position(0, 0));
-            Piece knight = new Piece(2, 'W', 'N', new Position(0, 4));
+            Piece knight = new Piece(2, 'B', 'N', new Position(0, 4));
             board.addPiece(rook);
             board.addPiece(knight);
 
@@ -213,8 +215,10 @@ class BoardTest {
             boolean result = board.movePiece(rook, new Position(0, 4));
 
             // Assert
-            assertFalse(result);
-            assertEquals(new Position(0, 0), rook.getSquare(), "Rook should not have moved");
+            assertTrue(result);
+            assertEquals(new Position(0, 4), rook.getSquare());
+            assertEquals(new Position(0, 4), knight.getSquare(), "Board must not silently capture");
+            assertNotEquals(State.CAPTURED, knight.getState());
         }
 
         @Test

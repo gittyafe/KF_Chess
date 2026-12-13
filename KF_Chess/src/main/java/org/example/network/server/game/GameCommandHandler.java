@@ -10,7 +10,7 @@ import org.example.network.server.room.PlayerInfo;
  * Decodes the raw move/jump protocol strings (e.g. "WPe2e4", "JWe4") and
  * applies them to a room's engine on behalf of the sending player. This is
  * the server-side counterpart to ChessProtocolUtils, which encodes the same
- * commands on the client. Kept separate from MessageHandler so "how do we
+ * commands on the client. Kept separate from ChessWebSocketHandler so "how do we
  * route an incoming WS frame" and "how do we interpret the move-command
  * text protocol" don't stay tangled in one class.
  */

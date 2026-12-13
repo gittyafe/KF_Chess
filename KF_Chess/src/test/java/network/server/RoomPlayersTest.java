@@ -1,11 +1,13 @@
 package network.server;
 
+import org.example.network.server.connection.NatsWebSocketSessionAdapter;
 import org.example.network.server.room.GameRoom;
 import org.example.network.server.room.RoomPlayers;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.web.socket.WebSocketSession;
 
+import static network.server.ServerTestSupport.session;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
@@ -19,9 +21,9 @@ class RoomPlayersTest {
     @BeforeEach
     void setUp() {
         players = new RoomPlayers();
-        whiteSession = mock(WebSocketSession.class);
-        blackSession = mock(WebSocketSession.class);
-        spectatorSession = mock(WebSocketSession.class);
+        whiteSession = session("w1");
+        blackSession = session("b1");
+        spectatorSession = session("spec1");
     }
 
     @Test
@@ -60,7 +62,7 @@ class RoomPlayersTest {
     @Test
     void reconnect_replacesWhiteSession_caseInsensitiveUsername() {
         players.addPlayer(whiteSession, "alice", "room1");
-        WebSocketSession newSession = mock(WebSocketSession.class);
+        WebSocketSession newSession = session("w2");
 
         boolean rebound = players.reconnect(newSession, "ALICE");
 
@@ -74,7 +76,7 @@ class RoomPlayersTest {
     void reconnect_replacesBlackSession() {
         players.addPlayer(whiteSession, "alice", "room1");
         players.addPlayer(blackSession, "bob", "room1");
-        WebSocketSession newSession = mock(WebSocketSession.class);
+        WebSocketSession newSession = session("b2");
 
         boolean rebound = players.reconnect(newSession, "bob");
 
@@ -87,7 +89,7 @@ class RoomPlayersTest {
     void reconnect_unknownUsername_returnsFalse() {
         players.addPlayer(whiteSession, "alice", "room1");
 
-        boolean rebound = players.reconnect(mock(WebSocketSession.class), "nobody");
+        boolean rebound = players.reconnect(session("x1"), "nobody");
 
         assertFalse(rebound);
     }
@@ -149,5 +151,42 @@ class RoomPlayersTest {
         players.removeSession(whiteSession);
 
         assertFalse(players.getSessions().contains(whiteSession));
+    }
+
+    // Sessions that arrive over NATS are a brand-new NatsWebSocketSessionAdapter
+    // object every time; they must still resolve to the seat with the same id.
+
+    @Test
+    void natsAdapterWithSameId_resolvesToTheSeatedPlayer() {
+        players.addPlayer(whiteSession, "alice", "room1");
+        players.addPlayer(blackSession, "bob", "room1");
+
+        WebSocketSession whiteViaNats = new NatsWebSocketSessionAdapter("w1");
+
+        assertEquals("alice", players.usernameFor(whiteViaNats));
+        assertEquals("bob", players.opponentUsernameFor(whiteViaNats));
+        assertFalse(players.isSpectator(whiteViaNats));
+    }
+
+    @Test
+    void removeSession_viaNatsAdapterWithSameId_removesStoredSession() {
+        players.addPlayer(whiteSession, "alice", "room1");
+
+        players.removeSession(new NatsWebSocketSessionAdapter("w1"));
+
+        assertTrue(players.getSessions().isEmpty());
+    }
+
+    @Test
+    void reconnect_dropsOldSessionById_evenWhenNewSessionIsAnAdapter() {
+        players.addPlayer(whiteSession, "alice", "room1");
+        players.addPlayer(blackSession, "bob", "room1");
+        WebSocketSession reconnected = new NatsWebSocketSessionAdapter("w2");
+
+        players.reconnect(reconnected, "alice");
+
+        assertEquals(2, players.getSessions().size());
+        assertEquals("alice", players.usernameFor(new NatsWebSocketSessionAdapter("w2")));
+        assertNull(players.usernameFor(whiteSession));
     }
 }

@@ -1,146 +1,138 @@
 package network.server;
 
 import org.example.network.server.connection.ChessWebSocketHandler;
-import org.example.network.server.connection.MessageHandler;
-import org.example.network.server.room.GameRoom;
-import org.example.network.server.room.MatchmakingManager;
-import org.example.network.server.room.RoomRegistry;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketSession;
 
-import java.lang.reflect.Field;
+import java.util.List;
 
+import static network.server.ServerTestSupport.session;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 /**
- * ChessWebSocketHandler builds its RoomRegistry/MatchmakingManager/
- * MessageHandler collaborators itself in the constructor rather than
- * accepting them via dependency injection, so we swap in mocks via
- * reflection after construction to isolate the lifecycle logic
- * (afterConnectionClosed) from real message parsing/game logic.
+ * ChessWebSocketHandler is a stateless gateway: it runs no game logic, it
+ * only translates between client WebSocket frames and NATS subjects.
  */
 class ChessWebSocketHandlerTest {
 
+    private ServerTestSupport.StubbedInfrastructure infra;
     private ChessWebSocketHandler handler;
-    private RoomRegistry registry;
-    private MatchmakingManager matchmakingManager;
-    private MessageHandler messageHandler;
     private WebSocketSession session;
 
     @BeforeEach
-    void setUp() throws Exception {
+    void setUp() {
+        infra = new ServerTestSupport.StubbedInfrastructure();
         handler = new ChessWebSocketHandler();
-
-        registry = mock(RoomRegistry.class);
-        matchmakingManager = mock(MatchmakingManager.class);
-        messageHandler = mock(MessageHandler.class);
-
-        setPrivateField(handler, "registry", registry);
-        setPrivateField(handler, "matchmakingManager", matchmakingManager);
-        setPrivateField(handler, "messageHandler", messageHandler);
-
-        session = mock(WebSocketSession.class);
+        session = session("s1");
     }
 
-    private static void setPrivateField(Object target, String fieldName, Object value) throws Exception {
-        Field f = target.getClass().getDeclaredField(fieldName);
-        f.setAccessible(true);
-        f.set(target, value);
+    @AfterEach
+    void tearDown() {
+        infra.close();
+    }
+
+    // ---------- inbound: client -> NATS ----------
+
+    @ParameterizedTest
+    @CsvSource({
+            "LOGIN, auth.requests.s1",
+            "RECONNECT, auth.requests.s1",
+            "JOIN_ROOM, auth.requests.s1",
+            "JOIN_MATCH, auth.requests.s1",
+            "CREATE_ROOM, room.requests.s1",
+            "FIND_MATCH, matchmaking.requests.s1",
+            "CANCEL_MATCHMAKING, matchmaking.requests.s1",
+            "MOVE_REQUEST, game.commands.s1",
+            "SOME_UNKNOWN_TYPE, game.commands.s1"
+    })
+    void handleTextMessage_jsonPayload_isRoutedToSubjectByType(String type, String expectedSubject) {
+        String payload = "{\"type\":\"" + type + "\"}";
+
+        handler.handleTextMessage(session, new TextMessage(payload));
+
+        assertEquals(List.of(new ServerTestSupport.Published(expectedSubject, payload)), infra.published());
     }
 
     @Test
-    void handleTextMessage_blankPayload_isIgnored() throws Exception {
-        handler.handleTextMessage(session, new TextMessage("   "));
+    void handleTextMessage_rawProtocolString_isRoutedToGameCommands() {
+        handler.handleTextMessage(session, new TextMessage("WPe2e4"));
 
-        verifyNoInteractions(messageHandler);
+        assertEquals(List.of("WPe2e4"), infra.payloadsTo("game.commands.s1"));
     }
 
     @Test
-    void handleTextMessage_nonBlankPayload_dispatchesToMessageHandler() throws Exception {
-        handler.handleTextMessage(session, new TextMessage("{\"type\":\"LOGIN\"}"));
+    void handleTextMessage_malformedJson_isDroppedWithoutThrowing() {
+        assertDoesNotThrow(() -> handler.handleTextMessage(session, new TextMessage("{not json")));
 
-        verify(messageHandler).processMessage(eq(session), eq("{\"type\":\"LOGIN\"}"), eq(registry));
+        assertTrue(infra.published().isEmpty());
     }
 
     @Test
-    void afterConnectionClosed_noRoomForSession_onlyClearsMatchmakingQueue() throws Exception {
-        when(registry.dropSession(session)).thenReturn(null);
+    void afterConnectionClosed_publishesSessionClosedWithSessionId() {
+        handler.afterConnectionEstablished(session);
 
         handler.afterConnectionClosed(session, CloseStatus.NORMAL);
 
-        verify(matchmakingManager).removeFromQueue(session);
+        assertEquals(List.of("s1"), infra.payloadsTo("gateway.session.closed"));
+    }
+
+    // ---------- outbound: NATS -> client ----------
+
+    @Test
+    void outboundMessage_forConnectedSession_isForwardedToThatSocket() throws Exception {
+        WebSocketSession other = session("s2");
+        handler.afterConnectionEstablished(session);
+        handler.afterConnectionEstablished(other);
+
+        infra.deliver("gateway.outbound.*", "gateway.outbound.s1", "{\"type\":\"LOGIN_SUCCESS\"}");
+
+        verify(session).sendMessage(new TextMessage("{\"type\":\"LOGIN_SUCCESS\"}"));
+        verify(other, never()).sendMessage(any());
     }
 
     @Test
-    void afterConnectionClosed_spectatorLeaves_roomNotTouchedFurther() throws Exception {
-        GameRoom room = mock(GameRoom.class);
-        when(registry.dropSession(session)).thenReturn(room);
-        when(room.isSpectator(session)).thenReturn(true);
+    void outboundMessage_forUnknownSession_isDropped() throws Exception {
+        handler.afterConnectionEstablished(session);
 
-        handler.afterConnectionClosed(session, CloseStatus.NORMAL);
+        infra.deliver("gateway.outbound.*", "gateway.outbound.someone-else", "{}");
 
-        verify(room).removeSession(session);
-        verify(room, never()).handlePlayerDisconnect(any());
-        verify(room, never()).shutdown();
+        verify(session, never()).sendMessage(any());
     }
 
     @Test
-    void afterConnectionClosed_playerDisconnectsMidGame_startsResignCountdown() {
-        GameRoom room = mock(GameRoom.class);
-        when(registry.dropSession(session)).thenReturn(room);
-        when(room.isSpectator(session)).thenReturn(false);
-        when(room.isStarted()).thenReturn(true);
-        when(room.isEnded()).thenReturn(false);
-
+    void outboundMessage_afterSessionClosed_isNotSent() throws Exception {
+        handler.afterConnectionEstablished(session);
         handler.afterConnectionClosed(session, CloseStatus.NORMAL);
 
-        verify(room).handlePlayerDisconnect(session);
-        verify(room, never()).shutdown();
+        infra.deliver("gateway.outbound.*", "gateway.outbound.s1", "{}");
+
+        verify(session, never()).sendMessage(any());
     }
 
     @Test
-    void afterConnectionClosed_abandonedRoom_isTornDown() {
-        GameRoom room = mock(GameRoom.class);
-        when(registry.dropSession(session)).thenReturn(room);
-        when(room.isSpectator(session)).thenReturn(false);
-        when(room.isStarted()).thenReturn(false);
-        when(room.getSessions()).thenReturn(java.util.Collections.emptyList());
+    void outboundMessage_socketNoLongerOpen_isNotSent() throws Exception {
+        handler.afterConnectionEstablished(session);
+        when(session.isOpen()).thenReturn(false);
 
-        handler.afterConnectionClosed(session, CloseStatus.NORMAL);
+        infra.deliver("gateway.outbound.*", "gateway.outbound.s1", "{}");
 
-        verify(registry).unregisterRoomIfAbandoned(room);
-        verify(room).shutdown();
+        verify(session, never()).sendMessage(any());
     }
 
     @Test
-    void afterConnectionClosed_notStartedButOthersStillPresent_doesNothingFurther() {
-        GameRoom room = mock(GameRoom.class);
-        when(registry.dropSession(session)).thenReturn(room);
-        when(room.isSpectator(session)).thenReturn(false);
-        when(room.isStarted()).thenReturn(false);
-        when(room.getSessions()).thenReturn(java.util.List.of(mock(WebSocketSession.class)));
+    void outboundMessage_sendThrows_doesNotPropagate() throws Exception {
+        handler.afterConnectionEstablished(session);
+        doThrow(new RuntimeException("socket broken")).when(session).sendMessage(any());
 
-        handler.afterConnectionClosed(session, CloseStatus.NORMAL);
-
-        verify(registry, never()).unregisterRoomIfAbandoned(any());
-        verify(room, never()).shutdown();
-    }
-
-    @Test
-    void afterConnectionClosed_gameAlreadyEnded_doesNotStartCountdownOrShutdown() {
-        GameRoom room = mock(GameRoom.class);
-        when(registry.dropSession(session)).thenReturn(room);
-        when(room.isSpectator(session)).thenReturn(false);
-        when(room.isStarted()).thenReturn(true);
-        when(room.isEnded()).thenReturn(true);
-
-        handler.afterConnectionClosed(session, CloseStatus.NORMAL);
-
-        verify(room, never()).handlePlayerDisconnect(any());
-        verify(room, never()).shutdown();
+        assertDoesNotThrow(() ->
+                infra.deliver("gateway.outbound.*", "gateway.outbound.s1", "{}"));
     }
 }

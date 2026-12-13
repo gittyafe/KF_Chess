@@ -35,18 +35,53 @@ class GameEngineTest {
     class ValidationTests {
 
         @Test
-        @DisplayName("Should block move validation if another piece is still animating")
-        void validateMove_ActiveMotionExists_ReturnsAnotherPieceMovingStatus() {
+        @DisplayName("A piece that is already moving/resting cannot be given a new move")
+        void validateMove_PieceNotIdle_ReturnsPieceAlreadyInMotionStatus() {
             // Arrange
-            when(rta.hasActiveMotion()).thenReturn(true);
             Piece piece = new Piece(1, 'w', 'P', new Position(1, 1));
+            piece.setState(State.MOVING);
 
             // Act
             MoveRequest response = gameEngine.validateMove(piece, new Position(1, 1), new Position(2, 1));
 
             // Assert
             assertFalse(response.isValid());
-            assertEquals(MoveStatus.ANOTHER_PIECE_MOVING, response.getReason());
+            assertEquals(MoveStatus.PIECE_ALREADY_IN_MOTION, response.getReason());
+        }
+
+        @Test
+        @DisplayName("Kung-Fu chess: other pieces in motion do not block a new move")
+        void validateMove_OtherPieceInMotion_DoesNotBlock() {
+            // Arrange
+            lenient().when(rta.hasActiveMotion()).thenReturn(true);
+            when(board.getWidth()).thenReturn(8);
+            when(board.getHeight()).thenReturn(8);
+            Position from = new Position(6, 0);
+            Position to = new Position(5, 0);
+            Piece piece = new Piece(1, 'w', 'P', from);
+
+            // Act
+            MoveRequest response = gameEngine.validateMove(piece, from, to);
+
+            // Assert
+            assertTrue(response.isValid());
+            assertEquals(MoveStatus.SUCCESS, response.getReason());
+        }
+
+        @Test
+        @DisplayName("Validation fails fast once the game is over")
+        void validateMove_GameOver_ReturnsGameOverStatus() {
+            // Arrange - capture the enemy king to end the game
+            Position kingPos = new Position(4, 4);
+            when(board.queryPieceAt(kingPos)).thenReturn(new Piece(2, 'b', 'K', kingPos));
+            gameEngine.arrivedPiece(new MovingPiece(new Piece(1, 'w', 'R', new Position(0, 4)), kingPos, 0, false));
+
+            // Act
+            MoveRequest response = gameEngine.validateMove(
+                    new Piece(3, 'w', 'P', new Position(6, 0)), new Position(6, 0), new Position(5, 0));
+
+            // Assert
+            assertEquals(MoveStatus.GAME_OVER, response.getReason());
         }
 
         @Test
@@ -155,6 +190,34 @@ class GameEngineTest {
             // Assert
             assertEquals(MoveStatus.SUCCESS, status);
             verify(rta).setActiveJump(targetPiece);
+        }
+
+        @Test
+        @DisplayName("Only one jump may be active at a time")
+        void jumpRequest_AnotherJumpActive_ReturnsAnotherPieceMovingStatus() {
+            // Arrange
+            Position target = new Position(2, 2);
+            when(board.isInsideBounds(target)).thenReturn(true);
+            when(board.queryPieceAt(target)).thenReturn(new Piece(5, 'b', 'N', target));
+            when(rta.hasActiveJump()).thenReturn(true);
+
+            // Act
+            MoveStatus status = gameEngine.jumpRequest(target);
+
+            // Assert
+            assertEquals(MoveStatus.ANOTHER_PIECE_MOVING, status);
+            verify(rta, never()).setActiveJump(any());
+        }
+
+        @Test
+        @DisplayName("Jumping on an empty square is invalid")
+        void jumpRequest_EmptySquare_ReturnsInvalidMove() {
+            Position target = new Position(2, 2);
+            when(board.isInsideBounds(target)).thenReturn(true);
+            when(board.queryPieceAt(target)).thenReturn(null);
+
+            assertEquals(MoveStatus.INVALID_MOVE, gameEngine.jumpRequest(target));
+            verify(rta, never()).setActiveJump(any());
         }
     }
 }

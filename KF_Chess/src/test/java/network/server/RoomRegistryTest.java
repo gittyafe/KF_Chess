@@ -1,46 +1,64 @@
 package network.server;
 
+import org.example.network.server.connection.NatsWebSocketSessionAdapter;
 import org.example.network.server.room.GameRoom;
 import org.example.network.server.room.RoomRegistry;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.web.socket.WebSocketSession;
 
+import java.util.ArrayList;
+import java.util.List;
+
+import static network.server.ServerTestSupport.awaitTrue;
+import static network.server.ServerTestSupport.session;
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.mock;
 
 /**
- * NOTE: these tests instantiate real GameRoom objects (via tryCreateRoom /
- * getOrCreateRoom), which in turn build a real GameEngine/Board from
- * board.csv on the classpath. They rely on the rest of the project
- * (GameEngine, BoardLoader, RealTimeArbiter, RatingService) being present,
- * which it is in the actual repo -- just not in this standalone file set.
+ * Uses real GameRooms (built from board.csv). Redis is stubbed as
+ * unreachable, which RoomRegistry treats as "this is the only shard" --
+ * so these tests cover the local, in-process bookkeeping.
  */
 class RoomRegistryTest {
 
+    private ServerTestSupport.StubbedInfrastructure infra;
     private RoomRegistry registry;
+    private final List<GameRoom> createdRooms = new ArrayList<>();
 
     @BeforeEach
     void setUp() {
+        infra = new ServerTestSupport.StubbedInfrastructure();
         registry = new RoomRegistry();
+    }
+
+    @AfterEach
+    void tearDown() {
+        createdRooms.forEach(GameRoom::shutdown);
+        infra.close();
+    }
+
+    private GameRoom createRoom(String roomId) {
+        GameRoom room = registry.tryCreateRoom(roomId);
+        assertNotNull(room, "room " + roomId + " should have been created");
+        createdRooms.add(room);
+        return room;
     }
 
     @Test
     void tryCreateRoom_succeedsOnce_thenReturnsNullForDuplicateId() {
-        GameRoom first = registry.tryCreateRoom("room1");
-        GameRoom second = registry.tryCreateRoom("room1");
+        GameRoom first = createRoom("room1");
 
-        assertNotNull(first);
-        assertNull(second);
+        assertNull(registry.tryCreateRoom("room1"));
         assertSame(first, registry.getRoom("room1"));
     }
 
     @Test
     void getOrCreateRoom_isIdempotentForSameId() {
         GameRoom first = registry.getOrCreateRoom("match1");
-        GameRoom second = registry.getOrCreateRoom("match1");
+        createdRooms.add(first);
 
-        assertSame(first, second);
+        assertSame(first, registry.getOrCreateRoom("match1"));
     }
 
     @Test
@@ -50,8 +68,8 @@ class RoomRegistryTest {
 
     @Test
     void bindParticipant_registersPlayerSessionAndUsernameLookups() {
-        GameRoom room = registry.tryCreateRoom("room1");
-        WebSocketSession session = mock(WebSocketSession.class);
+        GameRoom room = createRoom("room1");
+        WebSocketSession session = session("s1");
 
         registry.bindParticipant(session, "alice", room, 'W');
 
@@ -62,9 +80,30 @@ class RoomRegistryTest {
     }
 
     @Test
+    void lookups_byIdOnly_resolveSessionsBoundElsewhere() {
+        // A NATS handler only ever has the session id (or a fresh adapter for it).
+        GameRoom room = createRoom("room1");
+        registry.bindParticipant(session("s1"), "alice", room, 'W');
+
+        assertEquals("alice", registry.getPlayerBySessionId("s1").username());
+        assertSame(room, registry.getRoomForSessionId("s1"));
+        assertSame(room, registry.getRoomForSession(new NatsWebSocketSessionAdapter("s1")));
+    }
+
+    @Test
+    void sessionsAreKeptApartById() {
+        GameRoom room = createRoom("room1");
+        registry.bindParticipant(session("s1"), "alice", room, 'W');
+        registry.bindParticipant(session("s2"), "bob", room, 'B');
+
+        assertEquals("alice", registry.getPlayerBySessionId("s1").username());
+        assertEquals("bob", registry.getPlayerBySessionId("s2").username());
+    }
+
+    @Test
     void bindSpectator_registersPlayerAndSessionButNotUsernameLookup() {
-        GameRoom room = registry.tryCreateRoom("room1");
-        WebSocketSession session = mock(WebSocketSession.class);
+        GameRoom room = createRoom("room1");
+        WebSocketSession session = session("s1");
 
         registry.bindSpectator(session, "carol", room);
 
@@ -76,7 +115,7 @@ class RoomRegistryTest {
 
     @Test
     void registerPlayerInfo_setsPlayerWithoutBindingRoom() {
-        WebSocketSession session = mock(WebSocketSession.class);
+        WebSocketSession session = session("s1");
 
         registry.registerPlayerInfo(session, "dave", 'W');
 
@@ -90,9 +129,19 @@ class RoomRegistryTest {
     }
 
     @Test
+    void getActiveRoomForUsername_returnsNull_onceRoomEnded() {
+        GameRoom room = createRoom("room1");
+        registry.bindParticipant(session("s1"), "alice", room, 'W');
+
+        room.endGame(null, null, "DRAW");
+
+        assertNull(registry.getActiveRoomForUsername("alice"));
+    }
+
+    @Test
     void dropSession_removesBookkeeping_andReturnsRoom() {
-        GameRoom room = registry.tryCreateRoom("room1");
-        WebSocketSession session = mock(WebSocketSession.class);
+        GameRoom room = createRoom("room1");
+        WebSocketSession session = session("s1");
         registry.bindParticipant(session, "alice", room, 'W');
 
         GameRoom dropped = registry.dropSession(session);
@@ -100,34 +149,41 @@ class RoomRegistryTest {
         assertSame(room, dropped);
         assertNull(registry.getPlayer(session));
         assertNull(registry.getRoomForSession(session));
-        // usernameToRoom entry is untouched by dropSession by design --
-        // it's cleaned up either by unregisterRoomIfAbandoned or the
-        // room's onEnded callback, so a reconnect can still find it.
+        // usernameToRoom is deliberately kept so the player can still reconnect.
         assertSame(room, registry.getActiveRoomForUsername("alice"));
     }
 
     @Test
+    void dropSession_viaNatsAdapter_removesTheOriginalBinding() {
+        GameRoom room = createRoom("room1");
+        registry.bindParticipant(session("s1"), "alice", room, 'W');
+
+        assertSame(room, registry.dropSession(new NatsWebSocketSessionAdapter("s1")));
+        assertNull(registry.getPlayerBySessionId("s1"));
+    }
+
+    @Test
     void dropSession_unknownSession_returnsNull() {
-        assertNull(registry.dropSession(mock(WebSocketSession.class)));
+        assertNull(registry.dropSession(session("never-bound")));
     }
 
     @Test
     void unregisterRoomIfAbandoned_removesRoomAndUsernameEntries() {
-        GameRoom room = registry.tryCreateRoom("room1");
-        WebSocketSession session = mock(WebSocketSession.class);
-        registry.bindParticipant(session, "alice", room, 'W');
+        GameRoom room = createRoom("room1");
+        registry.bindParticipant(session("s1"), "alice", room, 'W');
 
         registry.unregisterRoomIfAbandoned(room);
 
         assertNull(registry.getRoom("room1"));
         assertNull(registry.getActiveRoomForUsername("alice"));
+        createRoom("room1"); // the id is free to reuse
     }
 
     @Test
-    void wireCleanupOnEnd_removesRoomWhenGameEnds() {
-        GameRoom room = registry.tryCreateRoom("room1");
-        WebSocketSession white = mock(WebSocketSession.class);
-        WebSocketSession black = mock(WebSocketSession.class);
+    void endedRoom_isRemovedFromRegistry() {
+        GameRoom room = createRoom("room1");
+        WebSocketSession white = session("w1");
+        WebSocketSession black = session("b1");
         room.addPlayer(white, "alice");
         registry.bindParticipant(white, "alice", room, 'W');
         room.addPlayer(black, "bob");
@@ -135,7 +191,8 @@ class RoomRegistryTest {
 
         room.endGame("alice", "bob", "RESIGN_DISCONNECT");
 
-        assertNull(registry.getRoom("room1"));
+        // Cleanup runs shortly after GAME_OVER is broadcast, on the room's own scheduler.
+        awaitTrue(() -> registry.getRoom("room1") == null, "ended room was never removed");
         assertNull(registry.getActiveRoomForUsername("alice"));
         assertNull(registry.getActiveRoomForUsername("bob"));
     }

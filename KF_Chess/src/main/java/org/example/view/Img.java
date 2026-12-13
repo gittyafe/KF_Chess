@@ -4,7 +4,6 @@ import javax.imageio.ImageIO;
 import javax.swing.*;
 import java.awt.*;
 import java.awt.image.BufferedImage;
-import java.io.File;
 import java.io.IOException;
 
 public class Img {
@@ -18,7 +17,9 @@ public class Img {
                     Object interpolation /*ignored*/) {
 
         try {
-            img = ImageIO.read(new File(path));                              // :contentReference[oaicite:0]{index=0}
+            java.net.URL url = ResourceLocator.find(path);
+            if (url == null) throw new IllegalArgumentException("Image not found: " + path);
+            img = ImageIO.read(url);
         } catch (IOException e) {
             throw new IllegalArgumentException("Cannot load image: " + path);
         }

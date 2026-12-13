@@ -11,7 +11,7 @@ public class MainGUI {
     private static final int BOARD_ROWS = 8;
     private static final int BOARD_SIZE_PX = 650;
     private static final int PIECE_MARGIN_PX = 10;
-    private static final String BOARD_IMAGE = "src/main/resources/board.png";
+    private static final String BOARD_IMAGE = "/board.png";
     private static final String SERVER_URL = "ws://localhost:8080/chess";
 
     public static void main(String[] args) {

@@ -1,7 +1,6 @@
 package org.example.view;
 
 import java.awt.Dimension;
-import java.io.File;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -9,7 +8,7 @@ public class PieceImageLoader {
     private static final char[] PIECE_TYPES = {'P', 'R', 'N', 'B', 'Q', 'K'};
     private static final char[] COLORS = {'w', 'b'};
     private static final String[] STATE_FOLDERS = {"idle", "jump", "move", "long_rest", "short_rest"};
-    private static final String PIECES_ROOT = "src/main/resources/pieces";
+    private static final String PIECES_ROOT = "/pieces";
 
     private final Map<String, AnimationConfig> piecesCache = new HashMap<>();
     private final BoardGeometry geometry;
@@ -23,7 +22,7 @@ public class PieceImageLoader {
 
         for (char color : COLORS) {
             for (char type : PIECE_TYPES) {
-                String pieceDirName = "" + Character.toUpperCase(type) + Character.toLowerCase(color);
+                String pieceDirName = "" + Character.toUpperCase(type) + Character.toUpperCase(color);
                 for (String stateFolder : STATE_FOLDERS) {
                     preloadState(pieceDirName, color, type, stateFolder, targetSize);
                 }
@@ -35,14 +34,14 @@ public class PieceImageLoader {
         AnimationConfig config = new AnimationConfig();
         String stateDir = PIECES_ROOT + "/" + pieceDirName + "/states/" + stateFolder;
 
-        if (!new File(stateDir).exists()) return;
+        if (!ResourceLocator.exists(stateDir + "/sprites/1.png")) return;
 
         ConfigParser.parseJson(stateDir + "/config.json", config);
 
         int frameIndex = 1;
         while (true) {
             String imagePath = stateDir + "/sprites/" + frameIndex + ".png";
-            if (!new File(imagePath).exists()) break;
+            if (!ResourceLocator.exists(imagePath)) break;
 
             Img img = new Img().read(imagePath, null, false, null);
             if (img == null) break;

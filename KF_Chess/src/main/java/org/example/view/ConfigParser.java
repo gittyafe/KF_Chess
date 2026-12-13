@@ -1,8 +1,9 @@
 package org.example.view;
 
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
+import java.io.InputStream;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -16,8 +17,10 @@ public class ConfigParser {
 
     public static void parseJson(String path, AnimationConfig config) {
         String content;
-        try {
-            content = Files.readString(Path.of(path));
+        URL url = ResourceLocator.find(path);
+        if (url == null) return;
+        try (InputStream in = url.openStream()) {
+            content = new String(in.readAllBytes(), StandardCharsets.UTF_8);
         } catch (IOException e) {
             return;
         }

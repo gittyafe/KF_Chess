@@ -3,7 +3,6 @@ package org.example.engines;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.google.gson.Gson;
 import lombok.Getter;
 import org.example.models.Board;
 import org.example.models.MoveRequest;

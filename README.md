@@ -9,8 +9,9 @@ A "Kung-Fu Chess" game: there are no turns, both players move at the same time, 
 - **Matchmaking**: ELO-based matchmaking on **Redis** sorted sets; users and ratings are stored in **PostgreSQL**.
 - **Fault tolerance**: automatic client reconnect with bounded retries, and a 20-second server-side grace period before a disconnected player loses.
 - **Security**: registration and login with salted PBKDF2 (HMAC-SHA256) password hashing.
-- **Desktop client**: a Java Swing client with a lobby, rooms, piece animations and sound.
-- **Testing**: 200+ unit tests with JUnit 5 and Mockito; SOLID principles and design patterns (Observer, Strategy, Factory, Adapter).
+- **Desktop client**: a Java Swing client with a lobby, rooms, piece animations and sound. Player cards show captured pieces and a move list (`e2 → e4`), the window is resizable and renders sharply on high-DPI screens.
+- **Downloadable app**: packaged with `jpackage` as a Windows zip with its own Java runtime, so players need nothing installed.
+- **Testing**: 290 unit tests with JUnit 5 and Mockito; SOLID principles and design patterns (Observer, Strategy, Factory, Adapter).
 
 ## Tech stack
 
@@ -39,9 +40,19 @@ KF_Chess/src/main/java/org/example/
 ├── network/    WebSocket server, rooms, matchmaking, NATS bridge, client
 ├── database/   PostgreSQL and Redis access, ELO and password hashing
 └── view/       Swing UI: board rendering, animations, sound
+
+KF_Chess/packaging/   script that builds the Windows client zip
 ```
 
-## Running locally
+## Playing
+
+1. Download `KF_Chess-windows.zip` from the [latest release](https://github.com/gittyafe/KF_Chess/releases/latest).
+2. Unzip it and run `KF_Chess.exe`. If Windows SmartScreen warns about an unknown app, choose **More info → Run anyway**.
+3. Register, log in, and either join matchmaking or create a room and share its name.
+
+The client connects to the public game server by default. To use another server, open **Advanced settings** on the login screen and enter its address (for example `localhost:8080`).
+
+## Hosting the server
 
 Requirements: Java 22+, Maven, Docker.
 
@@ -49,10 +60,23 @@ Requirements: Java 22+, Maven, Docker.
 cd KF_Chess
 docker compose up -d          # PostgreSQL, Redis and NATS
 mvn spring-boot:run -Dspring-boot.run.mainClass=org.example.network.server.connection.ServerApplication
-mvn exec:java                 # in another terminal: the desktop client (connects to ws://localhost:8080/chess)
 ```
 
-Run the tests with `mvn test`.
+The server listens on `ws://localhost:8080/chess`. To let players outside your network connect, expose it with a tunnel such as [ngrok](https://ngrok.com):
+
+```bash
+ngrok http --domain=<your-static-domain> 8080
+```
+
+## Development
+
+```bash
+cd KF_Chess
+mvn exec:java                 # run the desktop client from source
+mvn test                      # run the tests
+```
+
+On Windows, `packaging/build-client.ps1` builds the downloadable client into `target/dist/KF_Chess-windows.zip`.
 
 ## Author
 

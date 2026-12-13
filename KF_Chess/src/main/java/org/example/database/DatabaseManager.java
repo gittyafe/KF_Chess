@@ -8,27 +8,6 @@ import java.sql.Connection;
 import java.sql.SQLException;
 import java.sql.Statement;
 
-/**
- * Manages PostgreSQL connection pool (HikariCP) and schema initialization.
- *
- * <p>What changed and why:
- * <ul>
- *   <li>URL/user/password were hardcoded, forcing every environment (dev,
- *       staging, prod, every developer's laptop) to share the same
- *       database and credentials, and making it impossible to point at a
- *       different host in Docker/K8s without a code change and rebuild.
- *       Now read from env vars the same way {@code NatsBridge} already
- *       does it, with the old literal values kept only as local-dev
- *       fallbacks.</li>
- *   <li>{@code initDatabase()} used to catch the schema-creation
- *       {@code SQLException}, log it, and otherwise continue as if
- *       nothing happened -- the process would come up "successfully" with
- *       an unknown/missing schema, and the first real query later would
- *       fail with a confusing, disconnected-looking error. It now rethrows
- *       as an unchecked exception, so a bad DB/schema is a clear, loud
- *       startup failure instead of a delayed mystery.</li>
- * </ul>
- */
 @Slf4j
 public class DatabaseManager {
 

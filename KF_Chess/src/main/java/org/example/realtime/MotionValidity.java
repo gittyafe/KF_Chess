@@ -7,9 +7,6 @@ import org.example.rules.MoveGeometry;
 
 public class MotionValidity {
 
-    /**
-     * Validate whether a move is legal for the given piece on the specified board.
-     */
     public boolean isValidMove(Piece piece, Position src, Position dest, Board board) {
         Piece targetPiece = board.queryPieceAt(dest);
         boolean isCapture = (targetPiece != null);
@@ -31,9 +28,6 @@ public class MotionValidity {
         return t == 'R' || t == 'B' || t == 'Q';
     }
 
-    /**
-     * Generic path blocking check for sliding pieces.
-     */
     private boolean isPathClear(Position src, Position dest, Board board) {
         int stepRow = Integer.compare(dest.getRow(), src.getRow());
         int stepCol = Integer.compare(dest.getColumn(), src.getColumn());
@@ -51,9 +45,6 @@ public class MotionValidity {
         return true;
     }
 
-    /**
-     * Perform board-dependent obstacle checks for special movement rules.
-     */
     private boolean checkContextualObstacles(Piece piece, Position src, Position dest, Board board) {
         char type = Character.toUpperCase(piece.getType());
 

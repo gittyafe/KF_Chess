@@ -5,10 +5,6 @@ import org.example.models.Board;
 import org.example.engines.GameEngine;
 import org.example.realtime.RealTimeArbiter;
 
-
-/**
- * Parses and executes simple script commands for board setup and actions.
- */
 public class ScriptRunner {
 
     private Board board;
@@ -18,11 +14,6 @@ public class ScriptRunner {
     private LocalController controller;
     private RealTimeArbiter rta;
 
-    /**
-     * Process a single input line from the script.
-     *
-     * @param line input line containing board data or a command
-     */
     public void handleInputLine(String line) {
         if (line.equalsIgnoreCase("Board:")) {
             readingBoard = true;

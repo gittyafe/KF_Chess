@@ -7,10 +7,6 @@ import org.example.engines.GameSnapshot;
 import org.example.engines.PieceSnapshot;
 import org.example.models.State;
 
-/**
- * Draws one frame of the board: the cached background plus every piece at
- * its current (possibly mid-animation) position.
- */
 public class ImgRenderer {
     private static final float STATE_LABEL_FONT_SIZE = 1.0f;
     private static final int STATE_LABEL_TEXT_MARGIN_PX = 5;

@@ -10,12 +10,6 @@ import org.example.models.Position;
 
 public class BoardParser {
 
-    /**
-     * Parse a board layout string into a Board instance.
-     *
-     * @param boardString raw board text
-     * @return parsed board
-     */
     public static Board parse(String boardString) {
         Board board = new Board();
         if (boardString == null || boardString.trim().isEmpty()) {
@@ -65,9 +59,6 @@ public class BoardParser {
         return PieceFactory.createPiece(color, type, new Position(row, col));
     }
 
-    /**
-     * Validate a token from board input (e.g., "wK", "bR", ".")
-     */
     public static boolean isValidToken(String token) {
         if (token.equals("."))
             return true;

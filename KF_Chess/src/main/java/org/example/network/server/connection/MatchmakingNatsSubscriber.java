@@ -27,7 +27,6 @@ public class MatchmakingNatsSubscriber {
         this.userRepository = userRepository;
         this.objectMapper = objectMapper;
 
-        // הרשמה לבקשות matchmaking שמגיעות מה-Gateway דרך NATS
         NatsBridge.subscribeQueue("matchmaking.requests.*", "matchmaking-service", (subject, payload) -> {            String sessionId = extractSessionId(subject);
             handleMatchmakingRequest(sessionId, payload);
         });

@@ -9,10 +9,6 @@ import java.util.Set;
 import org.example.engines.PieceSnapshot;
 import org.example.models.State;
 
-/**
- * Owns the animation state of every piece and advances it, frame by frame,
- * to stay in sync with the latest {@link PieceSnapshot} list from the engine.
- */
 public class PieceAnimationTracker {
     private static final long DEFAULT_ANIMATION_DURATION_MS = 300;
     private static final long MIN_MEANINGFUL_DURATION_MS = 10;
@@ -28,7 +24,6 @@ public class PieceAnimationTracker {
         this.durationLookup = durationLookup;
     }
 
-    /** Updates every tracked piece for this frame and drops entries for pieces no longer on the board. */
     public void update(List<PieceSnapshot> pieces, long frameTime) {
         Set<Integer> stillPresent = new HashSet<>();
 
@@ -73,7 +68,6 @@ public class PieceAnimationTracker {
         return anim != null ? anim.currentRow : fallback;
     }
 
-    /** Mutable per-piece animation state: current visual state, since when, and a col/row lerp toward its target. */
     private static class VisualPieceState {
         State state;
         long stateStartTime;

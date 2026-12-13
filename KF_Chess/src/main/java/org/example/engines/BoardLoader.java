@@ -10,12 +10,6 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 
-/**
- * Populates a Board from a CSV layout resource on the classpath. This used
- * to live inside GameRoom, but "how a board is laid out from a file" has
- * nothing to do with room lifecycle, networking, or scheduling -- it's a
- * board/engine setup concern.
- */
 public final class BoardLoader {
 
     private BoardLoader() {}

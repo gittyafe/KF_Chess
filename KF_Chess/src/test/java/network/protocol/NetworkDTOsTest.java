@@ -8,12 +8,6 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/**
- * These DTOs are almost entirely "convenience constructor fills in the
- * 'type' discriminator" boilerplate. The tests exist to catch a typo'd
- * literal type string, which would otherwise only surface as a client
- * silently failing to route a message.
- */
 class NetworkDTOsTest {
 
     @Test

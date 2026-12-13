@@ -63,7 +63,7 @@ public class NatsBridge {
             case DISCONNECTED -> log.warn("[NATS] Disconnected from {} -- will keep retrying.", NATS_URL);
             case RECONNECTED -> log.info("[NATS] Reconnected to {}", NATS_URL);
             case CLOSED -> log.error("[NATS] Connection permanently closed (gave up reconnecting).");
-            default -> { /* RESUBSCRIBED, DISCOVERED_SERVERS, etc. -- not actionable here */ }
+            default -> { }
         }
     }
 
@@ -81,28 +81,12 @@ public class NatsBridge {
         connection.publish(subject, message.getBytes(StandardCharsets.UTF_8));
     }
 
-    /**
-     * Broadcast subscribe: EVERY process that calls this for the same
-     * subject gets EVERY message. Correct only for "receive everything,
-     * no-op if it's not mine locally" consumers -- game.commands.*,
-     * game.events.*, gateway.outbound.*, gateway.session.closed. For a
-     * request that exactly one service instance should handle (auth,
-     * room creation, matchmaking), use {@link #subscribeQueue} instead --
-     * plain subscribe() on those means every horizontally-scaled instance
-     * of that service processes the same request redundantly.
-     */
+    /** Every subscriber receives every message. */
     public static void subscribe(String subject, BiConsumer<String, String> handler) {
         subscribeInternal(subject, null, handler);
     }
 
-    /**
-     * Queue-group subscribe: all processes that call this with the same
-     * {@code queueGroup} name form one logical work pool -- NATS delivers
-     * each message to exactly one member, so scaling that service to N
-     * instances load-balances requests instead of duplicating them. Use
-     * for request/response-style consumers: auth.requests.*,
-     * room.requests.*, matchmaking.requests.*.
-     */
+    /** Each message is delivered to only one member of the queue group. */
     public static void subscribeQueue(String subject, String queueGroup, BiConsumer<String, String> handler) {
         subscribeInternal(subject, queueGroup, handler);
     }

@@ -15,11 +15,6 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
-/**
- * The 20s grace period is a private constant, so instead of sleeping in
- * tests we mock the ScheduledExecutorService, capture the scheduled
- * Runnable, and invoke it ourselves to simulate the timer firing.
- */
 class DisconnectCountdownManagerTest {
 
     private ScheduledExecutorService scheduler;
@@ -54,7 +49,7 @@ class DisconnectCountdownManagerTest {
         doReturn(future).when(scheduler).schedule(captor.capture(), eq(20L), eq(TimeUnit.SECONDS));
 
         manager.startCountdown("alice", "bob");
-        captor.getValue().run(); // simulate the scheduler firing after 20s
+        captor.getValue().run();
 
         verify(onTimeout).accept("alice", "bob");
     }

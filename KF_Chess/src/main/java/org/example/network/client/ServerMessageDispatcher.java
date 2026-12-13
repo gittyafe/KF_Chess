@@ -15,11 +15,6 @@ import org.example.bus.GameEventBus;
 import org.example.bus.GameServerEvents;
 import org.example.engines.GameSnapshot;
 
-/**
- * Takes one already-decoded server message (a {@code Map<String,Object>}
- * with a "type" field) and republishes it on {@link GameEventBus} under
- * the matching {@link GameServerEvents} name.
- */
 @Slf4j
 final class ServerMessageDispatcher {
 

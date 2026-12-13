@@ -6,12 +6,6 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 
-/**
- * Owns the periodic board-tick loop for a room. Knows nothing about
- * networking, players, or game-over rules -- it just fires {@code onTick}
- * on a fixed schedule and reports start/stop to the console. Whatever
- * "advance the engine and broadcast" means is entirely up to the caller.
- */
 @Slf4j
 public class GameLoopRunner {
 

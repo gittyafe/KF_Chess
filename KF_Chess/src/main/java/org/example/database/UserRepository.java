@@ -9,9 +9,6 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/**
- * A repository for managing user data in the database.
- */
 @Slf4j
 @Repository
 public class UserRepository implements DisposableBean {
@@ -23,9 +20,6 @@ public class UserRepository implements DisposableBean {
     });
 
     private static final int INITIAL_ELO = 1200;
-    /**
-     * Authenticates an existing user asynchronously, or auto-registers a new one at 1200 ELO.
-     */
     public CompletableFuture<Integer> authenticateOrRegisterAsync(String username, String password) {
         return CompletableFuture.supplyAsync(() -> {
             String selectSQL = "SELECT password, rating FROM users WHERE username = ?";
@@ -67,9 +61,7 @@ public class UserRepository implements DisposableBean {
                 }
             }
 
-            // We lost the insert race -- someone else registered this username
-            // a moment earlier. Authenticate against their row instead of
-            // failing a perfectly valid new-user request.
+            // Lost the insert race to a concurrent registration; authenticate against that row.
             try (PreparedStatement select = conn.prepareStatement(selectSQL)) {
                 select.setString(1, username);
                 try (ResultSet rs = select.executeQuery()) {
@@ -117,7 +109,6 @@ public class UserRepository implements DisposableBean {
         }, dbExecutor);
     }
 
-    /** Spring calls this on context shutdown so the dedicated pool's threads don't leak. */
     @Override
     public void destroy() {
         dbExecutor.shutdown();

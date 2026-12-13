@@ -5,12 +5,6 @@ import java.util.Map;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
-/**
- * Builds the JSON strings the chess server expects for each outgoing
- * command. Pure functions -- no socket, no I/O, no static state -- so
- * they're easy to unit test on their own ("does login() produce the right
- * JSON for these inputs?") without spinning up a WebSocket at all.
- */
 final class OutgoingMessageFactory {
 
     private final ObjectMapper objectMapper;
@@ -33,7 +27,6 @@ final class OutgoingMessageFactory {
                 "password", password));
     }
 
-    /** Shared shape for both JOIN_ROOM and JOIN_MATCH -- pass the type. */
     String join(String type, String roomId, String username, String password) throws JsonProcessingException {
         return objectMapper.writeValueAsString(Map.of(
                 "type", type,

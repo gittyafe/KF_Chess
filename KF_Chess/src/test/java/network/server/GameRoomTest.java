@@ -15,12 +15,6 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
-/**
- * GameRoom builds a real GameEngine/Board/RealTimeArbiter internally, so
- * these tests run against the real engine loaded from board.csv. They check
- * sequencing/lifecycle (seating, what gets broadcast when, idempotent
- * endGame, disconnect countdown) rather than chess rules.
- */
 class GameRoomTest {
 
     private static final String ROOM_CHANNEL = "game.updates.room1";
@@ -54,8 +48,6 @@ class GameRoomTest {
         room.addPlayer(white, "alice");
         room.addPlayer(black, "bob");
     }
-
-    // ---------- seating ----------
 
     @Test
     void addPlayer_first_isWhite_gameNotStartedYet() {
@@ -91,7 +83,6 @@ class GameRoomTest {
         assertEquals('-', result.color());
         assertTrue(room.isSpectator(spectator));
         assertFalse(room.isSpectator(white));
-        // GAME_STARTED + BOARD_UPDATE sent to the spectator alone; the room only ever saw one GAME_STARTED.
         verify(spectator, timeout(2000).times(2)).sendMessage(any());
         assertEquals(1, roomMessagesOfType("GAME_STARTED"));
     }
@@ -105,8 +96,6 @@ class GameRoomTest {
         assertEquals('-', room.getColorForUsername("carol"));
     }
 
-    // ---------- ending the game ----------
-
     @Test
     void endGame_isIdempotent_broadcastsAndCallsBackExactlyOnce() {
         seatBothPlayers();
@@ -114,11 +103,10 @@ class GameRoomTest {
         room.setOnEnded(callbacks::incrementAndGet);
 
         room.endGame("alice", "bob", "CHECKMATE");
-        room.endGame("alice", "bob", "CHECKMATE"); // second call must be a no-op
+        room.endGame("alice", "bob", "CHECKMATE");
 
         assertTrue(room.isEnded());
         assertEquals(1, roomMessagesOfType("GAME_OVER"));
-        // The cleanup callback is deliberately delayed so GAME_OVER can fan out first.
         awaitTrue(() -> callbacks.get() == 1, "onEnded callback never ran");
         assertEquals(1, callbacks.get());
     }
@@ -145,8 +133,6 @@ class GameRoomTest {
         assertDoesNotThrow(() -> room.endGame("alice", "bob", "CHECKMATE"));
         awaitTrue(() -> attempts.get() == 1, "onEnded callback never ran");
     }
-
-    // ---------- reconnect ----------
 
     @Test
     void reconnectPlayer_unknownUsername_returnsFalse() {
@@ -186,8 +172,6 @@ class GameRoomTest {
         assertEquals(1, roomMessagesOfType("DISCONNECT_CANCELLED"));
         assertFalse(room.isEnded());
     }
-
-    // ---------- disconnects (arrive over NATS, identified by username) ----------
 
     @Test
     void handleUserDisconnected_seatedPlayerMidGame_startsCountdownNamingOpponentAsWinner() {

@@ -15,11 +15,6 @@ import static network.server.ServerTestSupport.awaitTrue;
 import static network.server.ServerTestSupport.session;
 import static org.junit.jupiter.api.Assertions.*;
 
-/**
- * Uses real GameRooms (built from board.csv). Redis is stubbed as
- * unreachable, which RoomRegistry treats as "this is the only shard" --
- * so these tests cover the local, in-process bookkeeping.
- */
 class RoomRegistryTest {
 
     private ServerTestSupport.StubbedInfrastructure infra;
@@ -81,7 +76,6 @@ class RoomRegistryTest {
 
     @Test
     void lookups_byIdOnly_resolveSessionsBoundElsewhere() {
-        // A NATS handler only ever has the session id (or a fresh adapter for it).
         GameRoom room = createRoom("room1");
         registry.bindParticipant(session("s1"), "alice", room, 'W');
 
@@ -149,7 +143,6 @@ class RoomRegistryTest {
         assertSame(room, dropped);
         assertNull(registry.getPlayer(session));
         assertNull(registry.getRoomForSession(session));
-        // usernameToRoom is deliberately kept so the player can still reconnect.
         assertSame(room, registry.getActiveRoomForUsername("alice"));
     }
 
@@ -176,7 +169,7 @@ class RoomRegistryTest {
 
         assertNull(registry.getRoom("room1"));
         assertNull(registry.getActiveRoomForUsername("alice"));
-        createRoom("room1"); // the id is free to reuse
+        createRoom("room1");
     }
 
     @Test
@@ -191,7 +184,6 @@ class RoomRegistryTest {
 
         room.endGame("alice", "bob", "RESIGN_DISCONNECT");
 
-        // Cleanup runs shortly after GAME_OVER is broadcast, on the room's own scheduler.
         awaitTrue(() -> registry.getRoom("room1") == null, "ended room was never removed");
         assertNull(registry.getActiveRoomForUsername("alice"));
         assertNull(registry.getActiveRoomForUsername("bob"));

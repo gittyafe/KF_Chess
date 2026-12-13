@@ -16,14 +16,10 @@ public class RatingService {
         this.userRepository = userRepository;
     }
 
-    /**
-     * Non-blocking update of player ratings after a game.
-     */
     public void applyGameResultAsync(String whiteUser, String blackUser, double whiteScore) {
         CompletableFuture<Integer> whiteRatingFuture = userRepository.getRatingAsync(whiteUser);
         CompletableFuture<Integer> blackRatingFuture = userRepository.getRatingAsync(blackUser);
 
-        // ממתינים לקבלת שני הדירוגים אסינכרונית, ומחשבים ELO
         CompletableFuture.allOf(whiteRatingFuture, blackRatingFuture)
                 .thenRunAsync(() -> {
                     try {
@@ -32,7 +28,6 @@ public class RatingService {
 
                         EloCalculator.EloResult result = EloCalculator.calculateNewRatings(ratingW, ratingB, whiteScore);
 
-                        // עדכון ה-DB ברקע
                         userRepository.updateRatingAsync(whiteUser, result.newRatingA());
                         userRepository.updateRatingAsync(blackUser, result.newRatingB());
 

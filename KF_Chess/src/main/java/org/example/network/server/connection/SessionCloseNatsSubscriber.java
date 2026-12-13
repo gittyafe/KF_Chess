@@ -7,20 +7,6 @@ import org.example.network.server.room.PlayerInfo;
 import org.example.network.server.room.RoomRegistry;
 import org.springframework.stereotype.Component;
 
-/**
- * Bridges {@code ChessWebSocketHandler.afterConnectionClosed}'s
- * {@code gateway.session.closed} publish (payload = raw sessionId, no
- * wildcard) to the actual game-logic side effects: telling the
- * owning shard's {@link GameRoom} that a participant dropped (starts the
- * resign countdown), and clearing the session out of {@link RoomRegistry}
- * (local map + Redis mirror). Without this, closing a WS connection was a
- * complete no-op on the game-logic side -- the opponent would wait forever
- * and the Redis session mirror would just sit there until its TTL expired.
- *
- * <p>Every shard subscribes to the same fixed subject and independently
- * no-ops if it doesn't host the session's room -- same broadcast pattern as
- * {@code GameCommandNatsSubscriber} / {@code NatsGameListener}.
- */
 @Slf4j
 @Component
 public class SessionCloseNatsSubscriber {

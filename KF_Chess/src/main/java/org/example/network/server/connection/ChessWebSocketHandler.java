@@ -21,7 +21,6 @@ public class ChessWebSocketHandler extends TextWebSocketHandler {
     private final Map<String, WebSocketSession> localSessions = new ConcurrentHashMap<>();
 
     public ChessWebSocketHandler() {
-        // מקשיב לתשובות שחוזרות מכל ה-Services ב-NATS ומיועדות לשרת ה-WS הזה
         NatsBridge.subscribe("gateway.outbound.*", (subject, rawJson) -> {
             String targetSessionId = extractSessionIdFromSubject(subject);
             log.info("[WS GATEWAY NATS] Received subject={} targetSessionId={} payloadLen={}", subject, targetSessionId, rawJson == null ? 0 : rawJson.length());
@@ -44,7 +43,6 @@ public class ChessWebSocketHandler extends TextWebSocketHandler {
                 JsonNode root = objectMapper.readTree(payload);
                 String type = root.has("type") ? root.get("type").asText() : "";
 
-                // מנתב את ההודעות לערוצי ה-NATS המתאימים לפי סוג ההודעה
                 switch (type) {
                     case "LOGIN", "RECONNECT", "JOIN_ROOM", "JOIN_MATCH" ->
                             NatsBridge.publish("auth.requests." + session.getId(), payload);

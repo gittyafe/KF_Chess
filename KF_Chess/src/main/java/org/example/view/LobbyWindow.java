@@ -27,17 +27,12 @@ public class LobbyWindow {
         void onJoinRoomRequested(String roomId);
     }
 
-    // ---------------------------------------------------------------
-    // 🎨 Shared visual language for every panel in this window.
-    // Centralizing these means every screen automatically matches, and
-    // a future palette change only happens in one place.
-    // ---------------------------------------------------------------
     private static final Color BG_PANEL     = new Color(248, 249, 251);
     private static final Color TEXT_TITLE   = new Color(33, 37, 41);
     private static final Color TEXT_MUTED   = new Color(110, 118, 129);
-    private static final Color ACCENT       = new Color(52, 120, 220);   // primary action (Play)
+    private static final Color ACCENT       = new Color(52, 120, 220);
     private static final Color ACCENT_DARK  = new Color(33, 87, 171);
-    private static final Color NEUTRAL      = new Color(233, 235, 238);  // secondary action (Room)
+    private static final Color NEUTRAL      = new Color(233, 235, 238);
 
     private static final Font FONT_TITLE  = new Font("Segoe UI", Font.BOLD, 22);
     private static final Font FONT_SUB    = new Font("Segoe UI", Font.PLAIN, 13);
@@ -53,7 +48,6 @@ public class LobbyWindow {
         cardLayout = new CardLayout();
         mainPanel = new JPanel(cardLayout);
 
-        // הוספת 3 המצבים ל-CardLayout
         mainPanel.add(createLoginPanel(listener), LobbyState.LOGIN.name());
         mainPanel.add(createLobbyPanel(listener), LobbyState.LOBBY.name());
         mainPanel.add(createSearchingPanel(listener), LobbyState.SEARCHING.name());
@@ -75,10 +69,6 @@ public class LobbyWindow {
     public void switchState(LobbyState state) {
         SwingUtilities.invokeLater(() -> cardLayout.show(mainPanel, state.name()));
     }
-
-    // -----------------------------------------------------------------
-    // 🎨 בניית המצבים (Panels)
-    // -----------------------------------------------------------------
 
     private JPanel createLoginPanel(LobbyEventListener listener) {
         JPanel panel = new JPanel();
@@ -125,10 +115,6 @@ public class LobbyWindow {
         return panel;
     }
 
-    /**
-     * The server address is rarely changed, so it sits behind a small "Advanced" toggle
-     * below the login button instead of cluttering the login form.
-     */
     private void addAdvancedServerSection(JPanel panel, JTextField serverField) {
         JPanel serverPanel = createFieldPanel("Server:", serverField);
         serverPanel.setVisible(false);
@@ -154,11 +140,6 @@ public class LobbyWindow {
         panel.add(serverPanel);
     }
 
-    /**
-     * Lobby screen exposes two choices, side by side:
-     *   - "Find Ranked Match" (unchanged behavior, restyled)
-     *   - "Room" which opens the RoomDialog (Create / Join / Cancel)
-     */
     private JPanel createLobbyPanel(LobbyEventListener listener) {
         JPanel panel = new JPanel();
         panel.setBackground(BG_PANEL);
@@ -196,7 +177,6 @@ public class LobbyWindow {
             listener.onFindMatchRequested();
         });
 
-        // 🟢 שומרים את הדיאלוג במיקום המרכזי activeRoomDialog בעת הפתיחה
         btnRoom.addActionListener(e -> {
             activeRoomDialog = new RoomDialog(frame, new RoomDialog.RoomDialogListener() {
                 @Override
@@ -236,7 +216,7 @@ public class LobbyWindow {
         panel.add(btnCancel);
 
         btnCancel.addActionListener(e -> {
-            switchState(LobbyState.LOBBY); // החזרה למסך הלובי
+            switchState(LobbyState.LOBBY);
             listener.onCancelMatchmakingRequested();
         });
 
@@ -293,7 +273,6 @@ public class LobbyWindow {
             close();
         }));
 
-        // התאמת Matchmaking אושרה -> סגירת ה-Launcher
         GameEventBus.getInstance().subscribe("MATCH_FOUND", data -> SwingUtilities.invokeLater(() -> {
             log.info("[CLIENT OUT] Match found! Closing lobby...");
             close();
@@ -315,7 +294,7 @@ public class LobbyWindow {
         label.setForeground(TEXT_MUTED);
         p.add(label, BorderLayout.NORTH);
         p.add(field, BorderLayout.CENTER);
-        // Keep each field at its natural height; otherwise BoxLayout stretches it into spare space.
+        // Stops BoxLayout from stretching the field into spare vertical space.
         p.setMaximumSize(new Dimension(Integer.MAX_VALUE, p.getPreferredSize().height));
         return p;
     }
@@ -328,7 +307,6 @@ public class LobbyWindow {
         ));
     }
 
-    /** Filled, high-emphasis button for the single "main" action on a screen. */
     private JButton primaryButton(String text) {
         JButton button = new JButton(text);
         button.setFont(FONT_BUTTON);
@@ -345,7 +323,6 @@ public class LobbyWindow {
         return button;
     }
 
-    /** Lighter, low-emphasis button for secondary actions (Room, Cancel). */
     private JButton secondaryButton(String text) {
         JButton button = new JButton(text);
         button.setFont(FONT_BUTTON);

@@ -2,12 +2,8 @@ package org.example.view;
 
 import static org.example.view.LayoutConstants.*;
 
-/**
- * Computes where the board and side panels go for a given window size.
- */
 public class BoardLayoutCalculator {
 
-    /** All the pixel positions/sizes needed to draw one frame. */
     public record Metrics(
             int windowWidth,
             int windowHeight,

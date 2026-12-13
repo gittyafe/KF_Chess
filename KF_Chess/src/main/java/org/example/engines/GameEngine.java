@@ -14,9 +14,6 @@ import org.example.models.State;
 import org.example.realtime.MotionValidity;
 import org.example.realtime.RealTimeArbiter;
 
-/**
- * Main game engine that orchestrates board state and game flow
- */
 public class GameEngine {
     @Getter
     private Board board;
@@ -37,13 +34,6 @@ public class GameEngine {
         return board.queryPieceAt(position);
     }
 
-    /**
-     * Request a move for a piece from one position to another.
-     *
-     * @param from source position
-     * @param to   destination position
-     * @return move request result with validation status
-     */
     public synchronized MoveRequest requestMove(Position from, Position to) {
         Piece piece = board.queryPieceAt(from);
 
@@ -54,13 +44,6 @@ public class GameEngine {
         return moveResult;
     }
 
-    /**
-     * Mark a piece as moving and schedule its animated motion.
-     *
-     * @param piece the piece to move
-     * @param from  source position
-     * @param to    destination position
-     */
     public void setPieceMoving(Piece piece, Position from, Position to) {
         if (piece == null || from == null || to == null) {
             return;
@@ -70,14 +53,6 @@ public class GameEngine {
         rta.setActiveMotion(distanceCells, piece, to);
     }
 
-    /**
-     * Validate whether a move is allowed in the current board and game state.
-     *
-     * @param piece the moving piece
-     * @param from  source position
-     * @param to    destination position
-     * @return move request result indicating whether the move is allowed
-     */
     public MoveRequest validateMove(Piece piece, Position from, Position to) {
         if (isGameOver)
             return new MoveRequest(MoveStatus.GAME_OVER, false);
@@ -110,12 +85,6 @@ public class GameEngine {
         return new MoveRequest(MoveStatus.SUCCESS, true);
     }
 
-    /**
-     * Advance the real-time engine by the specified interval and finalize any
-     * completed moves.
-     *
-     * @param ms number of milliseconds to advance
-     */
     public synchronized void wait_(long ms) {
         List<MovingPiece> finishedThisTick = rta.updateTime(ms);
 
@@ -154,7 +123,7 @@ public class GameEngine {
             piece.setState(State.SHORT_REST);
             rta.setShortRest(piece);
         } else if(piece.getState() == State.MOVING){
-            String time = "00:" + String.format("%.3f", System.currentTimeMillis() % 60000 / 1000.0); // דוגמה לפורמט זמן
+            String time = "00:" + String.format("%.3f", System.currentTimeMillis() % 60000 / 1000.0);
             notifyMoveListeners(time,piece.getSquare().toString(), piece.getColor());
             rta.setLongRest(piece);
             piece.setState(State.LONG_REST);
@@ -163,16 +132,9 @@ public class GameEngine {
             piece.setState(State.IDLE);
         }
         board.movePiece(piece, destination);
-        //המובפיס לא שינה את הדסטיניישן של הפיס!!
         promoteIfNeeded(piece);
     }
 
-    /**
-     * Request a jump action for the piece at the specified destination.
-     *
-     * @param destination target position for jump selection
-     * @return move status result
-     */
     public synchronized MoveStatus jumpRequest(Position destination) {
         if (isGameOver)
             return MoveStatus.GAME_OVER;
@@ -205,9 +167,6 @@ public class GameEngine {
         }
     }
 
-    /**
-     * פונקציית עזר המעתיקה את מצב הלוח הנוכחי למבנה נתונים קבוע לצורך ציור בטוח
-     */
     public synchronized GameSnapshot getSnapshot() {
         List<PieceSnapshot> pieces = new ArrayList<>();
 
@@ -216,9 +175,8 @@ public class GameEngine {
                 Position pos = new Position(r, c);
                 Piece piece = getPieceAt(pos);
                 if (piece != null) {
-                    Position targetPos = pos; // כברירת מחדל, היעד הוא המיקום הנוכחי
+                    Position targetPos = pos;
                     if (rta.getMovingPiece(piece.getId()) != null) {
-                        // בדיקה: אם יש כרגע כלי פעיל ב-MovingPiece ב-RTA, והוא הכלי הנוכחי שלנו// נשלוף את משבצת היעד האמיתית מתוך ה-MovingPiece!
                         targetPos = rta.getMovingPiece(piece.getId()).getDestination();
                     }
                     pieces.add(new PieceSnapshot(
@@ -236,22 +194,18 @@ public class GameEngine {
         return new GameSnapshot(pieces, isGameOver);
     }
 
-    // 1. רשימה שמחזיקה את כל מי שמאזין למהלכים
     private final List<MoveListener> moveListeners = new ArrayList<>();
 
-    // 2. מתודה שמאפשרת ל-Main או ל-Controller לרשום מאזינים
     public void addMoveListener(MoveListener listener) {
         this.moveListeners.add(listener);
     }
 
-    // 3. הפעלת המאזינים ברגע שמהלך מתרחש
     private void notifyMoveListeners(String time, String moveNotation, char color) {
         for (MoveListener listener : moveListeners) {
             listener.onMoveAdded(time, moveNotation, color);
         }
     }
 
-    // רשימת מאזינים לאירועי אכילה (capture), למשל לצורך עדכון ניקוד
     private final List<CaptureListener> captureListeners = new ArrayList<>();
 
     public void addCaptureListener(CaptureListener listener) {

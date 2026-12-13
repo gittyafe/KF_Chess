@@ -17,10 +17,6 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
-/**
- * ChessWebSocketHandler is a stateless gateway: it runs no game logic, it
- * only translates between client WebSocket frames and NATS subjects.
- */
 class ChessWebSocketHandlerTest {
 
     private ServerTestSupport.StubbedInfrastructure infra;
@@ -38,8 +34,6 @@ class ChessWebSocketHandlerTest {
     void tearDown() {
         infra.close();
     }
-
-    // ---------- inbound: client -> NATS ----------
 
     @ParameterizedTest
     @CsvSource({
@@ -83,8 +77,6 @@ class ChessWebSocketHandlerTest {
 
         assertEquals(List.of("s1"), infra.payloadsTo("gateway.session.closed"));
     }
-
-    // ---------- outbound: NATS -> client ----------
 
     @Test
     void outboundMessage_forConnectedSession_isForwardedToThatSocket() throws Exception {

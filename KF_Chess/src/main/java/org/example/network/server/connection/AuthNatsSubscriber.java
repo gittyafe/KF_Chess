@@ -16,7 +16,6 @@ public class AuthNatsSubscriber {
         this.authHandler = authHandler;
         this.roomRegistry = roomRegistry;
 
-        // הרשמה לבקשות אימות שמגיעות מה-Gateway דרך NATS
         NatsBridge.subscribeQueue("auth.requests.*", "auth-service", (subject, payload) -> {            String sessionId = extractSessionId(subject);
             handleAuthRequest(sessionId, payload);
         });
@@ -24,7 +23,6 @@ public class AuthNatsSubscriber {
 
     private void handleAuthRequest(String sessionId, String payload) {
         try {
-            // אדפטור שמקשר בין תגובת ה-AuthHandler ל-NATS
             NatsWebSocketSessionAdapter virtualSession = new NatsWebSocketSessionAdapter(sessionId);
 
             if (payload.contains("\"type\":\"LOGIN\"")) {

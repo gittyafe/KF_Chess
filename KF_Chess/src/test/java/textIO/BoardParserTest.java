@@ -21,15 +21,12 @@ class BoardParserTest {
         @Test
         @DisplayName("Valid board layout string should build correct board dimensions and pieces")
         void parse_ValidString_ReturnsCorrectBoard() {
-            // Arrange
             String layout = "wR . bK\n" +
                     ".  wP .\n" +
                     ".  .  .";
 
-            // Act
             Board board = BoardParser.parse(layout);
 
-            // Assert
             assertNotNull(board);
             assertEquals(3, board.getHeight());
             assertEquals(3, board.getWidth());
@@ -63,7 +60,7 @@ class BoardParserTest {
         @DisplayName("Should throw ROW_WIDTH_MISMATCH exception if row sizes are asymmetric")
         void parse_AsymmetricRows_ThrowsIllegalArgumentException() {
             String invalidLayout = "wR .\n" +
-                    ". . bK"; // שורה שנייה באורך 3, ראשונה באורך 2
+                    ". . bK";
 
             IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, () -> {
                 BoardParser.parse(invalidLayout);
@@ -74,10 +71,10 @@ class BoardParserTest {
 
         @ParameterizedTest
         @ValueSource(strings = {
-                "wR x",      // טוקן לא מוכר באורך 1
-                "wR wRz",    // טוקן ארוך מדי
-                "wR Wk",     // אות גדולה בצבע
-                "wR wX"      // סוג כלי לא חוקי (אם מוגדר ב-isValidToken)
+                "wR x",
+                "wR wRz",
+                "wR Wk",
+                "wR wX"
         })
         @DisplayName("Should throw UNKNOWN_TOKEN exception for corrupted tokens")
         void parse_UnknownTokens_ThrowsIllegalArgumentException(String invalidLayout) {

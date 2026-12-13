@@ -32,20 +32,16 @@ class BoardPrinterTest {
     @Test
     @DisplayName("Print should output the exact structural text representation of the board")
     void print_ValidBoard_OutputsCorrectText() {
-        // Arrange
-        Board board = new Board(3, 2); // רוחב 3, גובה 2
+        Board board = new Board(3, 2);
         board.addPiece(new Piece(1, 'w', 'K', new Position(0, 0)));
         board.addPiece(new Piece(2, 'b', 'Q', new Position(1, 2)));
 
-        // Act
         BoardPrinter.print(board);
 
-        // מחליפים את סיומות השורות של ווינדוס (\r\n) ל-\n אחיד לצורך הבדיקה
         String actualOutput = outContent.toString().replace("\r\n", "\n");
         String expectedOutput = "wK . .\n" +
                 ". . bQ\n";
 
-        // Assert
         assertEquals(expectedOutput, actualOutput);
     }
 

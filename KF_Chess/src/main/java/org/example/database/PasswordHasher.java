@@ -7,15 +7,7 @@ import java.security.SecureRandom;
 import java.security.spec.InvalidKeySpecException;
 import java.util.Base64;
 
-/**
- * PBKDF2WithHmacSHA256 password hashing -- JDK-only, no extra dependency
- * needed (e.g. BCrypt) since {@code javax.crypto} ships with the JDK.
- *
- * <p>Stored format: {@code "<iterations>:<saltBase64>:<hashBase64>"}. Each
- * hash uses a fresh random salt, so two users with the same password get
- * different stored values, and the iteration count travels with the hash
- * so it can be raised later without invalidating existing rows.
- */
+/** PBKDF2 hashes stored as "<iterations>:<saltBase64>:<hashBase64>". */
 public final class PasswordHasher {
 
     private static final int ITERATIONS = 120_000;
@@ -33,13 +25,7 @@ public final class PasswordHasher {
         return ITERATIONS + ":" + Base64.getEncoder().encodeToString(salt) + ":" + Base64.getEncoder().encodeToString(hash);
     }
 
-    /**
-     * @param stored a value previously produced by {@link #hash}. Anything
-     *               that isn't in that format (e.g. a legacy plaintext row
-     *               from before this fix existed) safely returns
-     *               {@code false} instead of throwing -- see the migration
-     *               note in the accompanying chat explanation.
-     */
+    /** Returns false for values not produced by hash(), e.g. legacy plaintext rows. */
     public static boolean verify(String plainPassword, String stored) {
         try {
             String[] parts = stored.split(":");
@@ -66,7 +52,7 @@ public final class PasswordHasher {
         }
     }
 
-    /** Avoids leaking timing information about how many leading bytes matched. */
+    /** Constant-time comparison. */
     private static boolean constantTimeEquals(byte[] a, byte[] b) {
         if (a.length != b.length) return false;
         int diff = 0;

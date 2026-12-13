@@ -18,13 +18,7 @@ public class GameWindowBusBridge {
             window.updateFrame(frame);
         };
 
-        // Detaches this bridge once the game ends, so it stops holding
-        // window/composer reachable through GameEventBus's listener list
-        // forever. Without this, one bridge -- and the window + composer
-        // it closes over -- leaks per game played in a session, even
-        // though the composer's own render timer has already stopped by
-        // this point (GameFrameComposer self-unsubscribes on GAME_OVER
-        // too), because this subscription lives independently of that one.
+        // Detach on game over so the bus does not keep the finished window alive.
         this.onGameOver = data -> shutdown();
 
         GameEventBus.getInstance().subscribe(GameServerEvents.FRAME_READY, onFrameReady);

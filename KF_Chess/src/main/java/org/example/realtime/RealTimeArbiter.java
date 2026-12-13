@@ -7,9 +7,6 @@ import org.example.models.Piece;
 import org.example.models.Position;
 import org.example.models.State;
 
-/**
- * Tracks active piece motions and jump timing.
- */
 public class RealTimeArbiter {
     private List<MovingPiece> activeMotion = new ArrayList<>();
     private List<MovingPiece> activeJump = new ArrayList<>();
@@ -45,7 +42,6 @@ public class RealTimeArbiter {
         return !this.activeJump.isEmpty();
     }
 
-
     public MovingPiece getMovingPiece(int pieceId) {
         for (MovingPiece motion : activeMotion) {
             if (motion.getPiece().getId() == pieceId) {
@@ -60,12 +56,6 @@ public class RealTimeArbiter {
         return null;
     }
 
-        /**
-         * Advance both motion and jump timers and return pieces that finished moving.
-         *
-         * @param deltaTime time in milliseconds to advance
-         * @return list of completed moving pieces
-         */
     public List<MovingPiece> updateTime(long deltaTime) {
         List<MovingPiece> finishedThisTick = new ArrayList<>();
 

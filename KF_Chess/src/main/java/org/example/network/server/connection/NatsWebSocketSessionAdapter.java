@@ -17,10 +17,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Adapter that presents a NATS-backed virtual session as a Spring WebSocketSession,
- * allowing legacy AuthHandler methods to respond via NATS without code modification.
- */
 public class NatsWebSocketSessionAdapter implements WebSocketSession {
 
     private final String sessionId;
@@ -43,7 +39,6 @@ public class NatsWebSocketSessionAdapter implements WebSocketSession {
     @Override
     public void sendMessage(WebSocketMessage<?> message) throws IOException {
         if (message instanceof TextMessage textMessage) {
-            // שולח את התשובה מ-AuthHandler בחזרה ל-Gateway דרך NATS
             NatsBridge.publish("gateway.outbound." + sessionId, textMessage.getPayload());
         }
     }
@@ -55,12 +50,10 @@ public class NatsWebSocketSessionAdapter implements WebSocketSession {
 
     @Override
     public void close() throws IOException {
-        // Virtual session close logic if needed
     }
 
     @Override
     public void close(CloseStatus status) throws IOException {
-        // Virtual session close logic with status
     }
 
     @Override

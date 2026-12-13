@@ -64,7 +64,7 @@ class GameCommandHandlerTest {
     void malformedMove_wrongLength_isIgnored() {
         PlayerInfo white = new PlayerInfo("alice", 'W');
 
-        handler.handle(room, white, "WPe2e4x"); // 7 chars, not 6
+        handler.handle(room, white, "WPe2e4x");
 
         verifyNoInteractions(engine);
     }
@@ -73,7 +73,7 @@ class GameCommandHandlerTest {
     void malformedMove_invalidSquare_isIgnored() {
         PlayerInfo white = new PlayerInfo("alice", 'W');
 
-        handler.handle(room, white, "WPz9e4"); // 'z' file, '9' rank invalid
+        handler.handle(room, white, "WPz9e4");
 
         verifyNoInteractions(engine);
     }
@@ -82,7 +82,7 @@ class GameCommandHandlerTest {
     void malformedMove_invalidColorChar_isIgnored() {
         PlayerInfo white = new PlayerInfo("alice", 'W');
 
-        handler.handle(room, white, "XPe2e4"); // 'X' isn't W or B
+        handler.handle(room, white, "XPe2e4");
 
         verifyNoInteractions(engine);
     }
@@ -115,7 +115,7 @@ class GameCommandHandlerTest {
     void malformedJump_wrongLength_isIgnored() {
         PlayerInfo black = new PlayerInfo("bob", 'B');
 
-        handler.handle(room, black, "JBe45"); // 5 chars, not 4
+        handler.handle(room, black, "JBe45");
 
         verifyNoInteractions(engine);
     }
@@ -124,7 +124,7 @@ class GameCommandHandlerTest {
     void malformedJump_invalidColorChar_isIgnored() {
         PlayerInfo black = new PlayerInfo("bob", 'B');
 
-        handler.handle(room, black, "JXe4"); // second char must be W/B
+        handler.handle(room, black, "JXe4");
 
         verifyNoInteractions(engine);
     }
@@ -136,7 +136,7 @@ class GameCommandHandlerTest {
         when(checker.getColor()).thenReturn('b');
         when(engine.getPieceAt(any(Position.class))).thenReturn(checker);
 
-        handler.handle(room, black, "jBe4"); // lowercase 'j'
+        handler.handle(room, black, "jBe4");
 
         verify(engine).jumpRequest(any(Position.class));
     }

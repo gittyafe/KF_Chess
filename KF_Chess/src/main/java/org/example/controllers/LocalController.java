@@ -17,7 +17,6 @@ public class LocalController implements ChessController {
     public void click(int col, int row) {
         Position targetPosition = new Position(row, col);
 
-        // 1. אם עדיין לא נבחר כלי
         if (!selectionManager.isSelected()) {
             if (gameEngine.getPieceAt(targetPosition) != null) {
                 selectionManager.select(targetPosition);
@@ -25,13 +24,11 @@ public class LocalController implements ChessController {
             return;
         }
 
-        // 2. מבצעים בקשת מהלך סנכרונית מול מנוע המשחק המקומי
         MoveRequest moveResult = gameEngine.requestMove(
                 selectionManager.getSelectedPosition(),
                 targetPosition
         );
 
-        // 3. טיפול בתוצאת המהלך המיידית
         switch (moveResult.getReason()) {
             case SUCCESS:
                 selectionManager.clear();

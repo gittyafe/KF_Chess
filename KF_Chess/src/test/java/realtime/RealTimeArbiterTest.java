@@ -33,19 +33,15 @@ class RealTimeArbiterTest {
         @Test
         @DisplayName("Setting active motion should activate state and calculate correct MS duration")
         void setActiveMotion_ValidParams_SetsCorrectStateAndTime() {
-            // Arrange & Act
-            rta.setActiveMotion(3, mockPiece, new Position(6, 3)); // מרחק של 3 תאים
+            rta.setActiveMotion(3, mockPiece, new Position(6, 3));
 
-            // Assert
             assertTrue(rta.hasActiveMotion());
             assertFalse(rta.hasActiveJump());
 
-            // 3 תאים במכפיל של 1000ms = 3000ms. נקדם ב-2999 ונראה שזה עוד לא נגמר
             List<MovingPiece> finished = rta.updateTime(2999);
             assertTrue(finished.isEmpty());
             assertTrue(rta.hasActiveMotion());
 
-            // עוד מילישניה אחת והתנועה מסתיימת
             finished = rta.updateTime(1);
             assertEquals(1, finished.size());
             assertFalse(finished.get(0).isJump());
@@ -60,18 +56,14 @@ class RealTimeArbiterTest {
         @Test
         @DisplayName("Setting active jump should activate state and expire exactly after 1000ms")
         void setActiveJump_ValidPiece_ExpiresAfterOneSecond() {
-            // Arrange & Act
             rta.setActiveJump(mockPiece);
 
-            // Assert
             assertTrue(rta.hasActiveJump());
             assertFalse(rta.hasActiveMotion());
 
-            // טיק חלקי של 500ms
             List<MovingPiece> finished = rta.updateTime(500);
             assertTrue(finished.isEmpty());
 
-            // סגירת ה-500ms הנותרים
             finished = rta.updateTime(500);
             assertEquals(1, finished.size());
             assertTrue(finished.get(0).isJump());

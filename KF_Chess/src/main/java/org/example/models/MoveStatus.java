@@ -1,8 +1,5 @@
 package org.example.models;
 
-/**
- * MoveStatus
- */
 public enum MoveStatus {
     SUCCESS,
     OUT_OF_BOUNDS,

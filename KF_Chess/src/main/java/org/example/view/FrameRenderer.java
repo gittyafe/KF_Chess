@@ -7,11 +7,6 @@ import org.example.engines.MoveEntry;
 
 import static org.example.view.LayoutConstants.*;
 
-/**
- * Draws everything around the board that isn't the board itself: page
- * background, outer border, coordinate labels, and both player panels
- * (name / score / move history).
- */
 public class FrameRenderer {
     private final BoardGeometry geometry;
 
@@ -101,7 +96,6 @@ public class FrameRenderer {
         frame.putText(text, centerX - textWidth / 2, y, fontSize, color, 2);
     }
 
-    /** Draws a rectangular border as four solid bars (Img.drawRect only ever strokes, never fills - see Img.fillRect). */
     private void drawOutline(Img frame, int x, int y, int w, int h, Color color, int thickness) {
         frame.fillRect(x, y, w, thickness, color);
         frame.fillRect(x, y + h - thickness, w, thickness, color);

@@ -2,9 +2,6 @@ package org.example.view;
 
 import java.awt.Dimension;
 
-/**
- * translating between logical board coordinates (row/col) and pixel coordinates on the screen.
- */
 public class BoardGeometry {
 
     private record Snapshot(int boardSizePx, int cellSize) {}
@@ -24,9 +21,6 @@ public class BoardGeometry {
         updateSize(boardSizePx);
     }
 
-    /**
-     * Updates the size of the board based on the new window size.
-     */
     public void updateSize(int newBoardSizePx) {
         int newCellSize = newBoardSizePx / cols;
         this.snapshot = new Snapshot(newBoardSizePx, newCellSize);
@@ -43,7 +37,7 @@ public class BoardGeometry {
     }
 
     public int pixelX(int col) {
-        Snapshot s = snapshot; // קריאה יחידה - שני החישובים תמיד עקביים זה עם זה
+        Snapshot s = snapshot;
         return (col * s.boardSizePx()) / cols + pieceMarginPx;
     }
 

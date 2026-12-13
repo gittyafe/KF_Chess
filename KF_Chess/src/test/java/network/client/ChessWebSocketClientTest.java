@@ -12,15 +12,6 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
-/**
- * ChessWebSocketClient's collaborators (ReconnectManager, dispatcher,
- * message factory) are real final fields it builds itself, so these tests
- * exercise it mostly end-to-end against a mocked java.net.http.WebSocket
- * (an interface, easily mockable) rather than replacing internals. Private
- * non-final fields (webSocket, pending/current username & password) are
- * set/read via reflection to control and observe connection state without
- * a real network call.
- */
 class ChessWebSocketClientTest {
 
     private ChessWebSocketClient client;
@@ -49,8 +40,6 @@ class ChessWebSocketClientTest {
         when(mockSocket.isOutputClosed()).thenReturn(false);
         setField("webSocket", mockSocket);
     }
-
-    // ---------- not connected: everything is a safe no-op ----------
 
     @Test
     void sendMoveCommand_notConnected_doesNotThrow_andSendsNothing() {
@@ -84,8 +73,6 @@ class ChessWebSocketClientTest {
         assertEquals("alice", getField("pendingUsername"));
         assertEquals("pw", getField("pendingPassword"));
     }
-
-    // ---------- connected: sends the expected wire format ----------
 
     @Test
     void sendMoveCommand_connected_sendsRawCommandText() throws Exception {
@@ -158,8 +145,6 @@ class ChessWebSocketClientTest {
         verify(mockSocket).sendText(argThat((CharSequence json) -> json.toString().contains("CANCEL_MATCHMAKING")), eq(true));
     }
 
-    // ---------- onOpen ----------
-
     @Test
     void onOpen_withPendingLogin_sendsLoginAndClearsPendingFields() throws Exception {
         when(mockSocket.isOutputClosed()).thenReturn(false);
@@ -198,8 +183,6 @@ class ChessWebSocketClientTest {
         verify(mockSocket).sendText(argThat((CharSequence json) -> json.toString().contains("\"RECONNECT\"") && json.toString().contains("alice")), eq(true));
     }
 
-    // ---------- onText ----------
-
     @Test
     void onText_malformedJson_doesNotThrow_andRequestsMoreData() {
         when(mockSocket.isOutputClosed()).thenReturn(false);
@@ -211,7 +194,6 @@ class ChessWebSocketClientTest {
 
     @Test
     void onText_partialFragment_doesNotDispatchUntilLastIsTrue() {
-        // "last=false" should just buffer -- no exception, no dispatch attempted yet.
         assertDoesNotThrow(() -> client.onText(mockSocket, "{\"type\":\"LOGIN_", false));
         verify(mockSocket).request(1);
     }
@@ -222,8 +204,6 @@ class ChessWebSocketClientTest {
                 client.onText(mockSocket, "{\"type\":\"MATCHMAKING_CANCELLED\"}", true));
         verify(mockSocket).request(1);
     }
-
-    // ---------- onClose / onError ----------
 
     @Test
     void onClose_doesNotThrow() {

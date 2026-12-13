@@ -6,17 +6,6 @@ import org.example.network.server.room.GameRoom;
 import org.example.network.server.room.RoomRegistry;
 import org.springframework.stereotype.Component;
 
-/**
- * Fixed wiring bug: this used to be a static-only class with a {@code
- * startListening(RoomRegistry)} method that nothing in the provided
- * codebase ever called -- so {@code game.events.*} had no subscriber at
- * runtime despite the class existing and looking complete. Converted to
- * a normal Spring {@code @Component} that subscribes in its constructor,
- * the same pattern already used by {@code AuthNatsSubscriber}, {@code
- * GameCommandNatsSubscriber}, and {@code ChessWebSocketHandler} -- Spring
- * now instantiates and wires this automatically via component scanning,
- * no manual startup call needed anywhere.
- */
 @Slf4j
 @Component
 public class NatsGameListener {

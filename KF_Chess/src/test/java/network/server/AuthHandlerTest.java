@@ -21,12 +21,6 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
-/**
- * UserRepository is asynchronous; stubbing it with already-completed (or
- * already-failed) futures makes AuthHandler's {@code thenAccept} /
- * {@code exceptionally} callbacks run inline, so results can be asserted
- * immediately.
- */
 class AuthHandlerTest {
 
     private ObjectMapper objectMapper;
@@ -60,8 +54,6 @@ class AuthHandlerTest {
         verify(session, atLeastOnce()).sendMessage(captor.capture());
         return objectMapper.readTree(captor.getValue().getPayload());
     }
-
-    // ---------- JOIN_ROOM ----------
 
     @Test
     void joinRoom_missingFields_sendsRejection() throws Exception {
@@ -123,8 +115,6 @@ class AuthHandlerTest {
         verify(session, never()).sendMessage(any(TextMessage.class));
     }
 
-    // ---------- JOIN_MATCH ----------
-
     @Test
     void joinMatch_success_createsRoomIfMissing() {
         when(userRepository.authenticateOrRegisterAsync("alice", "pw")).thenReturn(CompletableFuture.completedFuture(1200));
@@ -135,8 +125,6 @@ class AuthHandlerTest {
         assertNotNull(registry.getRoom("match_1"));
         assertSame(registry.getRoom("match_1"), registry.getRoomForSession(session));
     }
-
-    // ---------- LOGIN ----------
 
     @Test
     void login_invalidCredentials_sendsRejection() throws Exception {
@@ -171,8 +159,6 @@ class AuthHandlerTest {
 
     @Test
     void login_withActiveGame_doublesAsReconnect() {
-        // Seat alice as white in a real room so there's something active to
-        // reconnect into.
         GameRoom room = registry.tryCreateRoom("r1");
         WebSocketSession originalSession = session("orig1");
         room.addPlayer(originalSession, "alice");
@@ -192,8 +178,6 @@ class AuthHandlerTest {
         assertDoesNotThrow(() -> authHandler.processLoginRequest(session, "{bad json", registry));
         verify(session).sendMessage(any(TextMessage.class));
     }
-
-    // ---------- RECONNECT ----------
 
     @Test
     void reconnect_missingCredentials_sendsRejection() throws Exception {
@@ -227,12 +211,8 @@ class AuthHandlerTest {
         authHandler.processReconnectRequest(session, payload, registry);
 
         assertSame(room, registry.getRoomForSession(session));
-        // The important behavioral assertion: the new session is now bound
-        // as the active participant for "alice" in the room.
         assertEquals("alice", registry.getPlayer(session).username());
     }
-
-    // ---------- async failures ----------
 
     @Test
     void joinRoom_authLookupFails_sendsDatabaseErrorRejection() throws Exception {

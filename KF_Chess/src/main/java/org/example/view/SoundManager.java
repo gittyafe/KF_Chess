@@ -6,21 +6,7 @@ import java.net.URL;
 import java.util.EnumMap;
 import java.util.Map;
 
-/**
- * Plays short sound effects for game events (game start, piece captured,
- * game over).
- *
- * Looks for a real .wav file on the classpath first; if one isn't there,
- * it synthesizes a simple placeholder beep instead, so sound works right
- * away even before you've added real audio assets.
- *
- * To use real sounds, just drop .wav files at:
- *   src/main/resources/sounds/game_start.wav
- *   src/main/resources/sounds/capture.wav
- *   src/main/resources/sounds/game_over.wav
- * No code changes needed -- the placeholder tone is only used when the
- * corresponding file is missing.
- */
+/** Plays a .wav from the classpath, or a generated beep when the file is missing. */
 public class SoundManager {
 
     public enum Sound {
@@ -63,14 +49,13 @@ public class SoundManager {
         return clip;
     }
 
-    /** Synthesizes a simple sine-wave beep as a stand-in until a real .wav exists. */
     private static AudioInputStream generatePlaceholderTone(int frequencyHz, int durationMs) {
         float sampleRate = 44100f;
         int numSamples = (int) (sampleRate * durationMs / 1000.0);
-        byte[] buffer = new byte[numSamples * 2]; // 16-bit mono, little-endian
+        byte[] buffer = new byte[numSamples * 2];
 
         for (int i = 0; i < numSamples; i++) {
-            // Fade out over the last 20% so it doesn't end in an audible click.
+            // Fade out the last 20% to avoid an audible click.
             double fade = Math.min(1.0, (numSamples - i) / (numSamples * 0.2));
             double angle = 2.0 * Math.PI * i * frequencyHz / sampleRate;
             short sample = (short) (Math.sin(angle) * Short.MAX_VALUE * 0.5 * fade);
@@ -82,8 +67,6 @@ public class SoundManager {
         return new AudioInputStream(new ByteArrayInputStream(buffer), format, numSamples);
     }
 
-    /** Plays the given sound from the start, cutting off any previous
-     *  playback of that same sound (e.g. a rapid string of captures). */
     public static void play(Sound sound) {
         if (muted) return;
         Clip clip = clips.get(sound);

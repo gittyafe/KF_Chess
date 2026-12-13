@@ -54,11 +54,6 @@ public class NetworkDTOs {
         }
     }
 
-    // --- Previously built ad hoc via objectMapper.writeValueAsString(Map.of(...))
-    // or raw hand-escaped JSON strings inside GameRoom. Pulling them into DTOs
-    // means RoomMessenger is the only place that touches JSON for these, and a
-    // typo in a field name is a compile error instead of a silent client bug.
-
     public record BoardUpdateResponse(String type, GameSnapshot snapshot) {
         public BoardUpdateResponse(GameSnapshot snapshot) {
             this("BOARD_UPDATE", snapshot);

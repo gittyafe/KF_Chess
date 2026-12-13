@@ -3,10 +3,6 @@ package org.example.models;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Represents the chess board state.
- * Stores pieces and provides access methods for placement and movement.
- */
 public class Board {
     private List<Piece> pieces;
     private int width;
@@ -76,14 +72,6 @@ public class Board {
         return queryPieceAt(new Position(row, column));
     }
 
-    /**
-     * Move a piece to the destination if the destination is empty or occupied by
-     * the same piece.
-     *
-     * @param piece       the piece to move
-     * @param destination destination coordinates
-     * @return true if the move is applied, false otherwise
-     */
     public boolean movePiece(Piece piece, Position destination) {
 
         if (piece == null || destination == null || !isInsideBounds(destination)) {

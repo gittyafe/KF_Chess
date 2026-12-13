@@ -43,7 +43,7 @@ public class AnimationConfig {
     }
 
     public void setTotalDuration(long totalDuration) {
-        this.durationMs = totalDuration; // ודאי שזה שם השדה אצלך במחלקה (למשל durationMs או totalDuration)
+        this.durationMs = totalDuration;
     }
 
     public void setFrames(java.util.List<Img> imgs) {

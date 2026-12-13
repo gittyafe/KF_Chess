@@ -8,10 +8,6 @@ import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
-/**
- * Reads a per-state {@code config.json} file (frame rate, loop flag, speed,
- * next-state-when-finished, duration) into an {@link AnimationConfig}.
- */
 public class ConfigParser {
     private static final Logger LOGGER = Logger.getLogger(ConfigParser.class.getName());
 
@@ -33,7 +29,6 @@ public class ConfigParser {
             return;
         }
 
-        // Handle nested structure: physics { speed_m_per_sec, next_state_when_finished }
         Object physicsObj = json.get("physics");
         if (physicsObj instanceof Map) {
             @SuppressWarnings("unchecked")
@@ -42,7 +37,6 @@ public class ConfigParser {
             readString(physics, "next_state_when_finished").ifPresent(config::setNextStateWhenFinished);
         }
 
-        // Handle nested structure: graphics { frames_per_sec, is_loop, duration_ms }
         Object graphicsObj = json.get("graphics");
         if (graphicsObj instanceof Map) {
             @SuppressWarnings("unchecked")
@@ -54,7 +48,6 @@ public class ConfigParser {
             readLong(graphics, "duration_ms").ifPresent(config::setDurationMs);
         }
 
-        // Also support flat structure for backward compatibility
         readDouble(json, "speed_m_per_sec").ifPresent(config::setSpeedMPerSec);
         readString(json, "next_state_when_finished").ifPresent(config::setNextStateWhenFinished);
         readInt(json, "frames_per_sec").ifPresent(fps -> {

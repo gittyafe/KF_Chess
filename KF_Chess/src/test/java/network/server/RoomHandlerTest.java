@@ -19,7 +19,6 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
-/** CREATE_ROOM handling (formerly in MessageHandler) and its NATS entry point. */
 class RoomHandlerTest {
 
     private ServerTestSupport.StubbedInfrastructure infra;

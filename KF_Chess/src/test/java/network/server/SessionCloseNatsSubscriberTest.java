@@ -12,7 +12,6 @@ import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
-/** Disconnect handling moved here from ChessWebSocketHandler: the gateway only publishes gateway.session.closed. */
 class SessionCloseNatsSubscriberTest {
 
     private ServerTestSupport.StubbedInfrastructure infra;

@@ -7,23 +7,6 @@ import redis.clients.jedis.JedisPoolConfig;
 
 import java.time.Duration;
 
-/**
- * What changed and why:
- * <ul>
- *   <li>Host/port were hardcoded to {@code localhost:6379} -- same problem
- *       as {@code DatabaseManager}'s old hardcoded credentials: no way to
- *       point at a different Redis in Docker/K8s without a rebuild. Now
- *       env-configurable, matching {@code NatsBridge}'s pattern.</li>
- *   <li>The pool had no {@code maxWait}. A Redis node that's merely slow
- *       (not fully down) could hand out a connection after an unbounded
- *       wait, or a caller could block indefinitely trying to borrow one --
- *       dangerous specifically because {@code MatchmakingManager} runs its
- *       queue processing on a single scheduled thread, so one stuck Redis
- *       call stalls matchmaking for every waiting player. Bounded to 2s.</li>
- *   <li>Added {@code shutdown()} so the pool's connections are released
- *       cleanly on graceful process shutdown instead of leaking.</li>
- * </ul>
- */
 @Slf4j
 public class RedisManager {
 
@@ -51,7 +34,6 @@ public class RedisManager {
         return pool;
     }
 
-    /** Call on graceful shutdown so the pool doesn't leak connections. */
     public static void shutdown() {
         pool.close();
     }

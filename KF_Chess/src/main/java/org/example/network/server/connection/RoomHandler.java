@@ -43,8 +43,7 @@ public class RoomHandler {
                 return;
             }
 
-            // GameRoom.addPlayer is the single source of truth for color
-            // assignment; the creator is always seated as the first (white) player.
+            // GameRoom.addPlayer assigns colors; the creator is always seated as white.
             GameRoom.JoinResult result = newRoom.addPlayer(session, username);
             registry.bindParticipant(session, username, newRoom, result.color());
 

@@ -7,7 +7,6 @@ public class Piece {
     private Position square;
     private State state;
 
-
     public Piece(int id, char color, char type, Position square) {
         this(id, color, type, square, State.IDLE);
     }
@@ -60,11 +59,6 @@ public class Piece {
         this.state = state;
     }
 
-    /**
-     * Promote this piece to a new type.
-     *
-     * @param newType the type to promote the piece to
-     */
     public void promote(char newType) {
         this.type = newType;
     }

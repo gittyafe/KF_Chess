@@ -31,9 +31,6 @@ public class GameFrameComposer {
     private final String username1;
     private final String username2;
 
-    // Kept as fields so they can be unsubscribed on game-over -- see
-    // shutdown(). GameEventBus.unsubscribe() requires the exact same
-    // Consumer instance you subscribed with; a fresh lambda won't match.
     private final Consumer<Object> onBoardUpdate;
     private final Consumer<Object> onPieceCaptured;
     private final Consumer<Object> onMoveLogged;
@@ -71,10 +68,6 @@ public class GameFrameComposer {
             historyManager.onMoveAdded(time, move, color);
         };
 
-        // Ends this composer's lifecycle: stop the render loop and detach
-        // every listener from the bus so this instance (and everything it
-        // closes over) becomes eligible for GC instead of staying pinned
-        // forever by GameEventBus's internal listener lists.
         this.onGameOver = data -> shutdown();
 
         GameEventBus.getInstance().subscribe(GameServerEvents.PIECE_CAPTURED, onPieceCaptured);
@@ -91,7 +84,6 @@ public class GameFrameComposer {
         this.renderTimer.start();
     }
 
-    /** Stops rendering and detaches every listener this composer registered. Safe to call more than once. */
     public void shutdown() {
         renderTimer.stop();
         GameEventBus.getInstance().unsubscribe(GameServerEvents.PIECE_CAPTURED, onPieceCaptured);

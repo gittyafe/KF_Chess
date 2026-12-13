@@ -3,9 +3,6 @@ package org.example.view;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/**
- * A small, dependency-free recursive-descent JSON parser.
- */
 public final class MiniJson {
     private final String src;
     private int pos;

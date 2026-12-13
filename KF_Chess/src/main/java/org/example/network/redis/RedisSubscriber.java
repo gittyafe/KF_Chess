@@ -13,7 +13,7 @@ import java.util.function.BiConsumer;
 public class RedisSubscriber {
 
     private final ObjectMapper objectMapper;
-    private final BiConsumer<String, String> messageHandler; // handler: (roomId, rawJson) -> Void
+    private final BiConsumer<String, String> messageHandler;
 
     public RedisSubscriber(ObjectMapper objectMapper, BiConsumer<String, String> messageHandler) {
         this.objectMapper = objectMapper;

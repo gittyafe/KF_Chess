@@ -20,12 +20,6 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
-/**
- * Room-wide messages are published once to the room's NATS channel
- * ("game.updates.<roomId>"), and GameUpdatesNatsSubscriber fans them out
- * to the sockets -- so these tests assert on what reaches NATS, not on the
- * individual sessions.
- */
 class RoomMessengerTest {
 
     private static final String ROOM_CHANNEL = "game.updates.room1";
@@ -100,9 +94,9 @@ class RoomMessengerTest {
                 new GameSnapshot(List.of(), false),
                 new GameSnapshot(List.of(), true));
 
-        messenger.broadcastGameStateIfChanged(); // first state -> sent
-        messenger.broadcastGameStateIfChanged(); // identical -> skipped
-        messenger.broadcastGameStateIfChanged(); // changed -> sent
+        messenger.broadcastGameStateIfChanged();
+        messenger.broadcastGameStateIfChanged();
+        messenger.broadcastGameStateIfChanged();
 
         assertEquals(2, infra.payloadsTo(ROOM_CHANNEL).size());
     }
@@ -180,13 +174,11 @@ class RoomMessengerTest {
 
         messenger.sendGameStateTo(spectator);
 
-        // Runs asynchronously with a short internal delay.
         ArgumentCaptor<TextMessage> captor = ArgumentCaptor.forClass(TextMessage.class);
         verify(spectator, timeout(2000).times(2)).sendMessage(captor.capture());
         assertEquals("GAME_STARTED", mapper.readTree(captor.getAllValues().get(0).getPayload()).get("type").asText());
         assertEquals("BOARD_UPDATE", mapper.readTree(captor.getAllValues().get(1).getPayload()).get("type").asText());
 
-        // A private catch-up must never leak to the opponent/spectators via the room channel.
         assertTrue(infra.payloadsTo(ROOM_CHANNEL).isEmpty());
         verify(white, never()).sendMessage(any());
     }

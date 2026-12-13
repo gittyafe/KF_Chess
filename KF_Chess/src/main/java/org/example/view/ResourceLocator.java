@@ -4,17 +4,12 @@ import java.io.File;
 import java.net.MalformedURLException;
 import java.net.URL;
 
-/**
- * Finds a bundled resource (image, sound, config) by its classpath path, e.g. {@code /pieces/PW/states/idle/config.json}.
- * Works both from the IDE and from a packaged jar / installer. Falls back to a plain file path
- * so callers that pass a filesystem path (e.g. tests) keep working.
- */
+/** Finds a bundled resource on the classpath, falling back to a filesystem path. */
 public final class ResourceLocator {
 
     private ResourceLocator() {
     }
 
-    /** @return a URL for the resource, or {@code null} if it does not exist. */
     public static URL find(String path) {
         String classpathPath = path.startsWith("/") ? path : "/" + path;
         URL url = ResourceLocator.class.getResource(classpathPath);

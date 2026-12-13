@@ -17,21 +17,6 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-/**
- * A single chess game "table". Owns the game engine and coordinates its
- * collaborators around one shared lifecycle, but deliberately doesn't
- * implement any of those concerns itself:
- *
- *  - {@link RoomPlayers}              who is seated / connected
- *  - {@link RoomMessenger}            what gets sent to whom
- *  - {@link GameLoopRunner}           the periodic board tick
- *  - {@link DisconnectCountdownManager} the reconnect grace period
- *  - {@link RatingService}            ELO changes when the game ends
- *
- * This class's own job is just sequencing: e.g. "when black joins, start
- * the loop and announce GAME_STARTED" or "when the game ends, stop the
- * loop, update ratings, and broadcast GAME_OVER, exactly once".
- */
 @Slf4j
 public class GameRoom {
 
@@ -43,7 +28,7 @@ public class GameRoom {
             char c = switch (role) {
                 case WHITE -> 'W';
                 case BLACK -> 'B';
-                default -> '-'; // spectators/rejects have no move authority
+                default -> '-';
             };
             return new JoinResult(role, c);
         }
@@ -57,18 +42,11 @@ public class GameRoom {
     private final DisconnectCountdownManager disconnectManager;
     private final RatingService ratingService = new RatingService();
 
-    // Shared by the tick loop and the disconnect countdown so a room only
-    // ever needs one background thread (previously each disconnect spun up
-    // its own ScheduledExecutorService that was never shut down).
     private final ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();
 
-    // Guards against the game being ended twice (e.g. a checkmate capture
-    // racing with a disconnect timeout).
+    // Prevents ending a game twice, e.g. a checkmate racing a disconnect timeout.
     private final AtomicBoolean gameEnded = new AtomicBoolean(false);
 
-    // Invoked exactly once, when the game truly ends. Lets whoever's
-    // tracking rooms (RoomRegistry) clean up without GameRoom needing to
-    // know about that registry directly.
     private Runnable onEndedCallback;
 
     private static final int BOARD_WIDTH = 8;
@@ -107,11 +85,6 @@ public class GameRoom {
 
     public String getRoomId() { return roomId; }
 
-    /**
-     * Adds a session to the room and decides its role. Single source of
-     * truth for color assignment -- callers must not re-derive color
-     * themselves.
-     */
     public synchronized JoinResult addPlayer(WebSocketSession session, String username) {
         JoinResult result = players.addPlayer(session, username, roomId);
 
@@ -125,14 +98,14 @@ public class GameRoom {
                     messenger.sendGameStateTo(session);
                 }
             }
-            default -> { /* WHITE: nothing more to do until black joins */ }
+            default -> { }
         }
         return result;
     }
 
     private void tick() {
         if (gameEngine.isGameOver() || !players.isRoomActive()) {
-            return; // endGame()/disconnect path is responsible for stopping the loop
+            return;
         }
         gameEngine.wait_((int) GameLoopRunner.TICK_MS);
         messenger.broadcastGameStateIfChanged();
@@ -140,48 +113,14 @@ public class GameRoom {
 
     public void startLoop() { loopRunner.start(roomId); }
 
-    /** Stops the ticking board-update loop, but leaves the shared scheduler
-     *  usable so the disconnect countdown can still run on it. */
     public void stopLoop() { loopRunner.stop(roomId); }
 
-    /** Fully tears the room down -- call once the room is no longer needed. */
     public void shutdown() {
         stopLoop();
         disconnectManager.cancel();
         scheduler.shutdown();
     }
 
-    /**
-     * Single, idempotent path for ending a game: stops the loop, applies the
-     * rating change exactly once, and broadcasts GAME_OVER exactly once --
-     * regardless of whether the trigger was checkmate or a disconnect
-     * timeout.
-     */
-//    public void endGame(String winner, String loser, String reason) {
-//        if (!gameEnded.compareAndSet(false, true)) return; // already ended
-//
-//        log.info("[SERVER OUT] GAME OVER in room [{}]. Winner: {} ({})", roomId, winner, reason);
-//
-//        if (winner != null && loser != null) {
-//            ratingService.applyGameResultAsync(players.getWhiteUsername(), players.getBlackUsername(),
-//                    winner.equals(players.getWhiteUsername()) ? 1.0 : 0.0);
-//        }
-//
-//        messenger.broadcastGameOver(winner, reason);
-//
-//        // The game is genuinely finished now -- no more reconnecting into
-//        // it, so fully tear the room down (unlike a plain disconnect, where
-//        // we deliberately keep the loop/scheduler alive for a reconnect).
-//        shutdown();
-//
-//        if (onEndedCallback != null) {
-//            try {
-//                onEndedCallback.run();
-//            } catch (Exception e) {
-//                log.error("[SERVER ERROR] Error in room onEnded callback: {}", e.getMessage());
-//            }
-//        }
-//    }
     public void endGame(String winner, String loser, String reason) {
         if (!gameEnded.compareAndSet(false, true)) return;
 
@@ -194,8 +133,7 @@ public class GameRoom {
 
         messenger.broadcastGameOver(winner, reason);
 
-        // Give GameUpdatesNatsSubscriber a chance to look up this room and
-        // fan the GAME_OVER message out before we remove it from the registry.
+        // Delayed so GameUpdatesNatsSubscriber can still find the room when broadcasting GAME_OVER.
         scheduler.schedule(() -> {
             shutdown();
             if (onEndedCallback != null) {
@@ -218,13 +156,9 @@ public class GameRoom {
         disconnectManager.startCountdown(winner, loser);
     }
 
-    /**
-     * טיפול בניתוק שחקן המגיע מ-NATS לפי שם משתמש (ללא תלות ב-WebSocketSession מקומי)
-     */
     public synchronized void handleUserDisconnected(String username) {
         if (!players.isStarted() || gameEnded.get()) return;
 
-        // בודקים אם המשתמש הוא אחד השחקנים (ולא צופה!)
         boolean isWhite = username.equals(players.getWhiteUsername());
         boolean isBlack = username.equals(players.getBlackUsername());
 
@@ -238,14 +172,8 @@ public class GameRoom {
         }
     }
 
-    /** Called once a disconnected player's session is rebound, to stop the pending resign-timeout. */
     public void cancelDisconnectTimer() { disconnectManager.cancel(); }
 
-    /**
-     * Rebinds a fresh WebSocketSession to an existing seat in this room,
-     * identified by username. Returns false if the username isn't a
-     * participant, or the game has already ended.
-     */
     public synchronized boolean reconnectPlayer(WebSocketSession newSession, String username) {
         if (isEnded()) return false;
 
@@ -292,7 +220,6 @@ public class GameRoom {
                 case "PLAYER_DISCONNECT" -> {
                     if (node.has("username")) {
                         String username = node.get("username").asText();
-                        // טיפול בניתוק המשתמש
                         handleUserDisconnected(username);
                     }
                 }

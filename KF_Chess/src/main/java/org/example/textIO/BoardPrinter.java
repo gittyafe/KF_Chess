@@ -4,16 +4,8 @@ import org.example.models.Board;
 import org.example.models.Piece;
 import org.example.models.Position;
 
-/**
- * Simple board printer for console output.
- */
 public class BoardPrinter {
 
-    /**
-     * Print the board state to standard output.
-     *
-     * @param board board instance to print
-     */
     public static void print(Board board) {
         if (board == null) {
             return;

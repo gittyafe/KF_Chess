@@ -50,14 +50,7 @@ public class GameLifecycleManager {
         eventBus.subscribe("PIECE_CAPTURED", data -> SoundManager.play(SoundManager.Sound.PIECE_CAPTURED));
         eventBus.subscribe("GAME_OVER", data -> SoundManager.play(SoundManager.Sound.GAME_OVER));
 
-        // Releases the stale window reference once a game genuinely ends, so
-        // the next GAME_STARTED's "if (activeWindow != null) return;" guard
-        // (which exists to stop a duplicate window for the *same* game) stops
-        // also blocking window creation for every *subsequent* game in this
-        // session. Without this, frame.dispose() (in GameWindow.handleGameOver)
-        // releases the native window but never clears this field -- so the
-        // very next match found after any game ends silently produces no
-        // window at all.
+        // Cleared on game over so the next GAME_STARTED can open a new window.
         eventBus.subscribe("GAME_OVER", data -> SwingUtilities.invokeLater(() -> activeWindow = null));
 
         eventBus.subscribe("JOIN_ACCEPTED", data ->

@@ -12,12 +12,6 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/**
- * GameSnapshotMapper.fromMap is package-private and static, so this test
- * (in the same package) calls it directly. State's real constant names
- * weren't part of the files shared, so tests round-trip through
- * State.values()[0]'s own .name() rather than guessing a constant.
- */
 class GameSnapshotMapperTest {
 
     private static Map<String, Object> positionMap(int row, int col) {
@@ -113,7 +107,7 @@ class GameSnapshotMapperTest {
     void fromMap_gameOverFlagNotBoolean_treatedAsFalse() {
         Map<String, Object> snapshotMap = new HashMap<>();
         snapshotMap.put("pieces", List.of());
-        snapshotMap.put("isGameOver", "true"); // string, not boolean
+        snapshotMap.put("isGameOver", "true");
 
         assertFalse(GameSnapshotMapper.fromMap(snapshotMap).isGameOver());
     }

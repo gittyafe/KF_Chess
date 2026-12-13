@@ -14,18 +14,6 @@ import org.example.engines.PieceSnapshot;
 import org.example.models.Position;
 import org.example.models.State;
 
-/**
- * Turns the raw "snapshot" JSON object from a BOARD_UPDATE message into a
- * {@link GameSnapshot}. This used to be a private method on
- * ChessWebSocketClient; it's pulled out because it's pure data-mapping with
- * no networking in it at all, and is the easiest piece of that class to
- * unit-test in isolation (feed it a Map, check the GameSnapshot it returns)
- * once you don't need a live socket to exercise it.
- *
- * Also fixes a small duplication in the original: position and
- * targetPosition were parsed with two separate copy-pasted blocks that
- * differed only by field name. They now share {@link #positionFromMap}.
- */
 public final class GameSnapshotMapper {
 
     private GameSnapshotMapper() {}
@@ -61,12 +49,7 @@ public final class GameSnapshotMapper {
         return new Position(row, col);
     }
 
-    /**
-     * The server has historically sent this flag under two different names
-     * ("isGameOver" and "gameOver"); preserved here exactly as the original
-     * fallback worked, since we don't know which servers/versions are still
-     * sending the older name.
-     */
+    /** Older servers send this flag as "isGameOver". */
     private static boolean readGameOverFlag(Map<String, Object> snapshotMap) {
         Object flag = snapshotMap.get("isGameOver");
         if (flag == null) {

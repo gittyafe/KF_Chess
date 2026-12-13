@@ -32,11 +32,11 @@ public class ScoreManager implements CaptureListener {
     private int getValue(char pieceType) {
         pieceType = Character.toLowerCase(pieceType);
         switch (pieceType) {
-            case 'p': return 1;   // רגלי
-            case 'n': return 3;   // פרש
-            case 'b': return 3;   // רץ
-            case 'r': return 5;   // צריח
-            case 'q': return 9;   // מלכה
+            case 'p': return 1;
+            case 'n': return 3;
+            case 'b': return 3;
+            case 'r': return 5;
+            case 'q': return 9;
             default: return 0;
         }
     }

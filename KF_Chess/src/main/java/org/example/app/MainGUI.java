@@ -17,7 +17,6 @@ public class MainGUI {
     private static final String BOARD_IMAGE = "/board.png";
 
     public static void main(String[] args) {
-        // 1. אתחול מנועים ותשתיות תצוגה
         BoardGeometry geometry = new BoardGeometry(BOARD_SIZE_PX, BOARD_COLS, BOARD_ROWS, PIECE_MARGIN_PX);
         PieceImageLoader imageLoader = new PieceImageLoader(geometry);
         imageLoader.preload();
@@ -29,19 +28,16 @@ public class MainGUI {
         ChessWebSocketClient networkClient = new ChessWebSocketClient();
         NetworkController controller = new NetworkController(networkClient, Role.UNKNOWN);
 
-        // 2. רישום מנהל מחזור החיים של המשחק
         GameLifecycleManager lifecycleManager = new GameLifecycleManager(
                 geometry, boardRenderer, historyManager, scoreManager, controller
         );
         lifecycleManager.registerEventListeners();
 
-        // 3. יצירת חלון הלובי וחיבורו לשכבת התקשורת
         LobbyWindow lobbyWindow = new LobbyWindow(new LobbyWindow.LobbyEventListener() {
             @Override
             public void onLoginRequested(String serverAddress, String username, String password) {
                 lifecycleManager.setCurrentUsername(username);
 
-                // מתחברים לשרת שהמשתמש הזין ושולחים בקשת LOGIN נקי
                 String serverUrl;
                 try {
                     serverUrl = ServerAddress.toWebSocketUrl(serverAddress);
@@ -76,7 +72,6 @@ public class MainGUI {
             }
         });
 
-        // 4. הצגת החלון
         lobbyWindow.show();
     }
 }

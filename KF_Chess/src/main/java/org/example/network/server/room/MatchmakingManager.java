@@ -21,11 +21,7 @@ public class MatchmakingManager {
     private final long MINUTE = 60 * 1000;
     private static final String QUEUE_KEY = "matchmaking:queue";
 
-    // username -> "sessionId|joinTimeMs". Lets ANY instance's processQueue
-    // tick reconstruct a QueueEntry for a player who joined the queue on a
-    // different instance -- without this, localEntries (in-process only)
-    // meant a player added on shard A was invisible to shard B's tick,
-    // so it could never match them (or evict them on timeout).
+    // username -> "sessionId|joinTimeMs", so any instance can rebuild another instance's queue entry.
     private static final String QUEUE_META_KEY = "matchmaking:queue:meta";
 
     private static class QueueEntry {
@@ -72,19 +68,13 @@ public class MatchmakingManager {
     public synchronized void removeFromQueue(WebSocketSession session) {
         String usernameToRemove = null;
         for (Map.Entry<String, QueueEntry> entry : localEntries.entrySet()) {
-            // Compare by id, not object identity: virtual (NATS-backed)
-            // sessions are re-created per request, so a CANCEL_MATCHMAKING
-            // request builds a *different* adapter instance than the one
-            // stored during FIND_MATCH, even though it's the same client.
+            // Compare by id: NATS-backed sessions are recreated for every request.
             if (entry.getValue().session.getId().equals(session.getId())) {
                 usernameToRemove = entry.getKey();
                 break;
             }
         }
 
-        // Fall back to Redis meta in case this instance never held the
-        // entry locally (e.g. CANCEL arrives on a different instance than
-        // the FIND_MATCH that queued it).
         if (usernameToRemove == null) {
             usernameToRemove = findUsernameBySessionIdInRedis(session.getId());
         }
@@ -172,13 +162,12 @@ public class MatchmakingManager {
         }
     }
 
-    /** Local cache first; reconstructs from the Redis meta hash for entries this instance never saw. */
     private QueueEntry resolveEntry(Jedis jedis, String username, int rating) {
         QueueEntry local = localEntries.get(username);
         if (local != null) return local;
 
         String meta = jedis.hget(QUEUE_META_KEY, username);
-        if (meta == null) return null; // orphaned zset entry with no meta -- nothing safe to do with it
+        if (meta == null) return null;
 
         String[] parts = meta.split("\\|", 2);
         if (parts.length != 2) return null;

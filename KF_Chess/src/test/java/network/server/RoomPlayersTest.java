@@ -153,9 +153,6 @@ class RoomPlayersTest {
         assertFalse(players.getSessions().contains(whiteSession));
     }
 
-    // Sessions that arrive over NATS are a brand-new NatsWebSocketSessionAdapter
-    // object every time; they must still resolve to the seat with the same id.
-
     @Test
     void natsAdapterWithSameId_resolvesToTheSeatedPlayer() {
         players.addPlayer(whiteSession, "alice", "room1");

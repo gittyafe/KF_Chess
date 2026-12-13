@@ -21,18 +21,6 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
-/**
- * Shared helpers for the server-side tests.
- *
- * <p>Server code identifies sessions by {@code getId()} (sessions arriving
- * over NATS are a fresh {@code NatsWebSocketSessionAdapter} every time), so
- * every mocked session needs a real, distinct id.
- *
- * <p>{@link StubbedInfrastructure} replaces {@link NatsBridge} and
- * {@link RedisManager} for the calling thread, so tests never touch a real
- * NATS/Redis, record what would have been published, and can push messages
- * into whatever handlers the code under test subscribed.
- */
 final class ServerTestSupport {
 
     private ServerTestSupport() {
@@ -47,7 +35,6 @@ final class ServerTestSupport {
         return session;
     }
 
-    /** Polls until {@code condition} holds -- for work GameRoom schedules on its own thread. */
     static void awaitTrue(BooleanSupplier condition, String message) {
         long deadline = System.currentTimeMillis() + 3000;
         while (System.currentTimeMillis() < deadline) {
@@ -85,13 +72,10 @@ final class ServerTestSupport {
                 subscriptions.put(inv.getArgument(0), inv.getArgument(2));
                 return null;
             });
-            // RoomRegistry treats Redis as best-effort and fails open, so an
-            // unreachable Redis gives deterministic single-shard behavior.
             redis.when(RedisManager::getResource)
                     .thenThrow(new JedisConnectionException("Redis is stubbed out in tests"));
         }
 
-        /** Payloads published to exactly {@code subject}, in publish order. */
         List<String> payloadsTo(String subject) {
             return published.stream()
                     .filter(p -> p.subject().equals(subject))
@@ -103,7 +87,6 @@ final class ServerTestSupport {
             return published;
         }
 
-        /** Delivers a message to the handler subscribed under {@code subscribedSubject} (e.g. "auth.requests.*"). */
         void deliver(String subscribedSubject, String actualSubject, String payload) {
             BiConsumer<String, String> handler = subscriptions.get(subscribedSubject);
             if (handler == null) {

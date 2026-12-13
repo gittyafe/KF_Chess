@@ -183,9 +183,6 @@ public class AuthHandler {
         return str == null || str.isBlank();
     }
 
-    /**
-     * Helper method to handle asynchronous authentication with a callback upon success.
-     */
     private void authenticateUserAsync(WebSocketSession session, String username, String password, Consumer<Integer> onSuccess) {
         userRepository.authenticateOrRegisterAsync(username, password)
                 .thenAccept(rating -> {

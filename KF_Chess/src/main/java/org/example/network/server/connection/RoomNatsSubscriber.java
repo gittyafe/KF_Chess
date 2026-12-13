@@ -16,7 +16,6 @@ public class RoomNatsSubscriber {
         this.roomHandler = roomHandler;
         this.roomRegistry = roomRegistry;
 
-        // הרשמה לבקשות יצירת חדר שמגיעות מה-Gateway דרך NATS
         NatsBridge.subscribeQueue("room.requests.*", "room-service", (subject, payload) -> {            String sessionId = extractSessionId(subject);
             handleRoomRequest(sessionId, payload);
         });

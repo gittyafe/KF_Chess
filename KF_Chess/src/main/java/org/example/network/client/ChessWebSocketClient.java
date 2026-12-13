@@ -14,9 +14,6 @@ import org.example.bus.GameServerEvents;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
-/**
- * Thin transport layer: owns the live {@link WebSocket}
- */
 @Slf4j
 public class ChessWebSocketClient implements WebSocket.Listener {
 
@@ -70,7 +67,6 @@ public class ChessWebSocketClient implements WebSocket.Listener {
                 });
     }
 
-    /** Tells the player (via the lobby's login-error dialog) that the server could not be reached. */
     private void reportConnectFailure(String serverUrl, Throwable cause) {
         log.error("[CLIENT ERROR] Failed to connect to {}: {}", serverUrl, cause.getMessage());
         GameEventBus.getInstance().publish(GameServerEvents.LOGIN_REJECTED,
@@ -80,7 +76,7 @@ public class ChessWebSocketClient implements WebSocket.Listener {
     private CompletableFuture<Void> attemptReconnect() {
         return HttpClient.newHttpClient().newWebSocketBuilder()
                 .buildAsync(URI.create(serverUrl), this)
-                .thenAccept(ws -> this.webSocket = ws); // onOpen() below fires the RECONNECT message
+                .thenAccept(ws -> this.webSocket = ws);
     }
 
     private boolean isConnected() {
@@ -157,9 +153,6 @@ public class ChessWebSocketClient implements WebSocket.Listener {
         String get() throws JsonProcessingException;
     }
 
-    /** Every outgoing send used to repeat the same try/catch-and-log
-     *  boilerplate around a Map.of(...) + writeValueAsString(...) call.
-     *  This is that boilerplate, written once. */
     private void sendJson(JsonSupplier payloadSupplier, String context) {
         try {
             webSocket.sendText(payloadSupplier.get(), true);
@@ -181,8 +174,7 @@ public class ChessWebSocketClient implements WebSocket.Listener {
             pendingPassword = null;
             doSendLogin(username, password);
         } else if (reconnectManager.hasLoggedInBefore() && currentUsername != null && currentPassword != null) {
-            // We've logged in before and the socket just re-opened without a
-            // fresh login click -- this is a reconnect after a drop.
+            // Socket reopened after a drop: send RECONNECT instead of waiting for a new login.
             sendReconnect();
         }
 

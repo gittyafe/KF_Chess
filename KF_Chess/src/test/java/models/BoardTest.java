@@ -65,13 +65,10 @@ class BoardTest {
         @Test
         @DisplayName("Should successfully add a valid piece to an empty valid cell")
         void addPiece_ValidPieceAndCell_ReturnsTrue() {
-            // Arrange
             Piece piece = new Piece(1, 'W', 'P', new Position(3, 3));
 
-            // Act
             boolean result = board.addPiece(piece);
 
-            // Assert
             assertTrue(result);
             assertFalse(board.isEmpty());
             assertEquals(piece, board.queryPieceAt(3, 3));
@@ -93,15 +90,12 @@ class BoardTest {
         @Test
         @DisplayName("Should fail when adding a piece to an already occupied cell")
         void addPiece_CellAlreadyOccupied_ReturnsFalse() {
-            // Arrange
             Piece firstPiece = new Piece(1, 'W', 'P', new Position(2, 2));
             Piece secondPiece = new Piece(2, 'B', 'N', new Position(2, 2));
             board.addPiece(firstPiece);
 
-            // Act
             boolean result = board.addPiece(secondPiece);
 
-            // Assert
             assertFalse(result);
             assertEquals(firstPiece, board.queryPieceAt(2, 2));
         }
@@ -126,14 +120,11 @@ class BoardTest {
         @Test
         @DisplayName("Should remove existing piece and update its state to CAPTURED")
         void removePiece_ExistingPiece_RemovesAndUpdatesState() {
-            // Arrange
             Piece piece = new Piece(1, 'W', 'P', new Position(4, 4));
             board.addPiece(piece);
 
-            // Act
             boolean result = board.removePiece(piece);
 
-            // Assert
             assertTrue(result);
             assertTrue(board.isEmpty());
             assertNull(piece.getSquare(), "Square should be set to null upon removal");
@@ -157,12 +148,10 @@ class BoardTest {
         @Test
         @DisplayName("Should return null when querying a cell containing a CAPTURED piece")
         void queryPieceAt_CapturedPiece_ReturnsNull() {
-            // Arrange
             Piece piece = new Piece(1, 'W', 'P', new Position(1, 1));
             board.addPiece(piece);
-            board.removePiece(piece); // משנה את מצבו ל-CAPTURED ומנתק מהמשבצת
+            board.removePiece(piece);
 
-            // Act & Assert
             assertNull(board.queryPieceAt(1, 1));
         }
     }
@@ -174,16 +163,13 @@ class BoardTest {
         @Test
         @DisplayName("Should successfully move a piece to a valid empty destination")
         void movePiece_ValidEmptyDestination_ReturnsTrueAndUpdatesPosition() {
-            // Arrange
             Position startPos = new Position(0, 0);
             Position endPos = new Position(0, 5);
             Piece piece = new Piece(1, 'B', 'R', startPos);
             board.addPiece(piece);
 
-            // Act
             boolean result = board.movePiece(piece, endPos);
 
-            // Assert
             assertTrue(result);
             assertEquals(endPos, piece.getSquare());
             assertNull(board.queryPieceAt(startPos));
@@ -205,16 +191,13 @@ class BoardTest {
         @Test
         @DisplayName("movePiece only relocates; resolving what was on the destination is GameEngine's job")
         void movePiece_DestinationOccupied_RelocatesWithoutResolvingCapture() {
-            // Arrange - GameEngine.arrivedPiece removes the captured piece *before* calling movePiece
             Piece rook = new Piece(1, 'W', 'R', new Position(0, 0));
             Piece knight = new Piece(2, 'B', 'N', new Position(0, 4));
             board.addPiece(rook);
             board.addPiece(knight);
 
-            // Act
             boolean result = board.movePiece(rook, new Position(0, 4));
 
-            // Assert
             assertTrue(result);
             assertEquals(new Position(0, 4), rook.getSquare());
             assertEquals(new Position(0, 4), knight.getSquare(), "Board must not silently capture");

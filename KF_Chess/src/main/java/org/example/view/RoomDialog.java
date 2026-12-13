@@ -4,36 +4,26 @@ import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
 
-/**
- * Small modal dialog that lets the user either create a brand-new room
- * or join an existing one by typing its room name / id.
- */
 public class RoomDialog extends JDialog {
 
-    /**
-     * Callback contract the dialog needs from whoever opens it.
-     */
     public interface RoomDialogListener {
         void onCreateRoom(String roomId);
         void onJoinRoom(String roomId);
     }
 
-    // Same palette as LobbyWindow so the popup doesn't look like a
-    // different app bolted onto the main window.
     private static final Color BG = Color.WHITE;
     private static final Color TEXT_MUTED = new Color(110, 118, 129);
-    private static final Color ACCENT_CREATE = new Color(38, 166, 91);   // green: "makes something new"
-    private static final Color ACCENT_JOIN = new Color(52, 120, 220);  // blue: matches primary lobby button
-    private static final Color ACCENT_CANCEL = new Color(210, 213, 218); // neutral gray: least emphasis
+    private static final Color ACCENT_CREATE = new Color(38, 166, 91);
+    private static final Color ACCENT_JOIN = new Color(52, 120, 220);
+    private static final Color ACCENT_CANCEL = new Color(210, 213, 218);
     private static final Font FONT_LABEL = new Font("Segoe UI", Font.PLAIN, 13);
     private static final Font FONT_FIELD = new Font("Segoe UI", Font.PLAIN, 14);
     private static final Font FONT_BUTTON = new Font("Segoe UI", Font.BOLD, 12);
 
-    // 🟢 הפיכת roomField לשדה של הקלאס (Field) כדי שגם showError יוכל לגשת אליו!
     private final JTextField roomField;
 
     public RoomDialog(JFrame owner, RoomDialogListener listener) {
-        super(owner, "Room", true); // true = modal, matches the screenshot's behavior
+        super(owner, "Room", true);
         setResizable(false);
         setSize(360, 210);
         setLocationRelativeTo(owner);
@@ -48,7 +38,6 @@ public class RoomDialog extends JDialog {
         label.setForeground(TEXT_MUTED);
         label.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        // אתחול השדה המרכזי של הקלאס
         this.roomField = new JTextField();
         roomField.setFont(FONT_FIELD);
         roomField.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -77,7 +66,6 @@ public class RoomDialog extends JDialog {
         content.add(Box.createVerticalStrut(22));
         content.add(buttonRow);
 
-        // בתוך RoomDialog.java בלחיצה על Create:
         btnCreate.addActionListener(e -> {
             String roomId = roomField.getText().trim();
             if (roomId.isEmpty()) {
@@ -88,7 +76,7 @@ public class RoomDialog extends JDialog {
                 roomField.requestFocusInWindow();
                 return;
             }
-            listener.onCreateRoom(roomId); // שולחים את המזהה שהמשתמש בחר!
+            listener.onCreateRoom(roomId);
         });
 
         btnJoin.addActionListener(e -> {
@@ -99,7 +87,7 @@ public class RoomDialog extends JDialog {
                         BorderFactory.createEmptyBorder(4, 8, 4, 8)
                 ));
                 roomField.requestFocusInWindow();
-                return; // don't close the dialog on invalid input
+                return;
             }
             listener.onJoinRoom(roomId);
         });
@@ -109,9 +97,6 @@ public class RoomDialog extends JDialog {
         setContentPane(content);
     }
 
-    /**
-     * Flat, filled button matching the modern look used across the lobby.
-     */
     private JButton flatButton(String text, Color background, Color foreground) {
         JButton button = new JButton(text);
         button.setFont(FONT_BUTTON);
@@ -128,10 +113,6 @@ public class RoomDialog extends JDialog {
         SwingUtilities.invokeLater(this::dispose);
     }
 
-    /**
-     * 🟢 מתודה פומבית שנקראת מה-Lobby/MainGUI כשמגיעה שגיאה מהשרת.
-     * מקפיצה הודעה אחת בלבד, מנקה את הטקסט ומחזירה את הפוקוס לשדה הקלט.
-     */
     public void showError(String message) {
         SwingUtilities.invokeLater(() -> {
             JOptionPane.showMessageDialog(

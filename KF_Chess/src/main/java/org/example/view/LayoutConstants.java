@@ -23,13 +23,6 @@ public final class LayoutConstants {
     public static final int TABLE_CELL_LEFT_PADDING_PX = 15;
     public static final int TABLE_CELL_TEXT_OFFSET_Y = 18;
 
-    public static final int COLUMN_LABEL_OFFSET_ABOVE_PX = 20;
-    public static final int COLUMN_LABEL_OFFSET_BELOW_PX = 25;
-    public static final int COLUMN_LABEL_TEXT_NUDGE_X = -5;
-    public static final int ROW_LABEL_LEFT_OFFSET_PX = 25;
-    public static final int ROW_LABEL_RIGHT_OFFSET_PX = 12;
-    public static final int ROW_LABEL_TEXT_NUDGE_Y = 6;
-
     public static final int FRAME_BORDER_THICKNESS_PX = 4;
 
     public static final Color BACKGROUND_COLOR = new Color(225, 227, 230);
@@ -42,7 +35,6 @@ public final class LayoutConstants {
     public static final float PANEL_TITLE_FONT_SIZE = 1.2f;
     public static final float TABLE_HEADER_FONT_SIZE = 0.7f;
     public static final float TABLE_CELL_FONT_SIZE = 1.2f;
-    public static final float COORDINATE_LABEL_FONT_SIZE = 1.1f;
     /** Approximate glyph width per point of font size, used to center short labels. */
     public static final double AVG_GLYPH_WIDTH_PER_FONT_UNIT = 7.5;
 }

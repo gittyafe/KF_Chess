@@ -14,14 +14,13 @@ public class MainGUI {
     private static final int BOARD_ROWS = 8;
     private static final int BOARD_SIZE_PX = 650;
     private static final int PIECE_MARGIN_PX = 10;
-    private static final String BOARD_IMAGE = "/board.png";
 
     public static void main(String[] args) {
         BoardGeometry geometry = new BoardGeometry(BOARD_SIZE_PX, BOARD_COLS, BOARD_ROWS, PIECE_MARGIN_PX);
         PieceImageLoader imageLoader = new PieceImageLoader(geometry);
         imageLoader.preload();
 
-        ImgRenderer boardRenderer = new ImgRenderer(BOARD_IMAGE, geometry, imageLoader);
+        ImgRenderer boardRenderer = new ImgRenderer(geometry, imageLoader);
         GameHistoryManager historyManager = new GameHistoryManager();
         ScoreManager scoreManager = new ScoreManager();
 

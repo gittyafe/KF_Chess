@@ -19,29 +19,9 @@ public class FrameRenderer {
         drawOutline(frame, 0, 0, width, height, FRAME_BORDER_COLOR, FRAME_BORDER_THICKNESS_PX);
     }
 
-    public void drawColumnLabels(Img frame, BoardLayoutCalculator.Metrics layout, boolean above) {
-        int y = above
-                ? layout.boardY() - COLUMN_LABEL_OFFSET_ABOVE_PX
-                : layout.boardY() + layout.boardSize() + COLUMN_LABEL_OFFSET_BELOW_PX;
-        int cellSize = geometry.getCellSize();
-        for (int col = 0; col < geometry.getCols(); col++) {
-            char letter = (char) ('a' + col);
-            int cellCenterX = layout.boardX() + col * cellSize + cellSize / 2;
-            frame.putText(String.valueOf(letter), cellCenterX + COLUMN_LABEL_TEXT_NUDGE_X, y,
-                    COORDINATE_LABEL_FONT_SIZE, Color.BLACK, 1);
-        }
-    }
-
-    public void drawRowLabels(Img frame, BoardLayoutCalculator.Metrics layout) {
-        int cellSize = geometry.getCellSize();
-        int leftX = layout.boardX() - ROW_LABEL_LEFT_OFFSET_PX;
-        int rightX = layout.boardX() + layout.boardSize() + ROW_LABEL_RIGHT_OFFSET_PX;
-        for (int row = 0; row < geometry.getRows(); row++) {
-            int cellCenterY = layout.boardY() + row * cellSize + cellSize / 2 + ROW_LABEL_TEXT_NUDGE_Y;
-            String text = String.valueOf(row + 1);
-            frame.putText(text, leftX, cellCenterY, COORDINATE_LABEL_FONT_SIZE, Color.BLACK, 1);
-            frame.putText(text, rightX, cellCenterY, COORDINATE_LABEL_FONT_SIZE, Color.BLACK, 1);
-        }
+    public void drawBoardFrame(Img frame, BoardLayoutCalculator.Metrics layout) {
+        BoardStyle.paintFrame(frame, layout.boardX(), layout.boardY(), layout.boardSize(),
+                geometry.getRows(), geometry.getCols());
     }
 
     public void drawPlayerPanel(Img frame, String playerName, int score, List<MoveEntry> moves,

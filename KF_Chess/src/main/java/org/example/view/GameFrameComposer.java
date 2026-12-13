@@ -105,13 +105,10 @@ public class GameFrameComposer {
         Img masterFrame = new Img().createEmpty(layout.windowWidth(), layout.windowHeight(), true);
 
         frameRenderer.drawBackground(masterFrame, layout.windowWidth(), layout.windowHeight());
+        frameRenderer.drawBoardFrame(masterFrame, layout);
 
         Img boardImg = boardRenderer.drawGame(snapshot, frameTime);
         boardImg.drawOn(masterFrame, layout.boardX(), layout.boardY());
-
-        frameRenderer.drawColumnLabels(masterFrame, layout, true);
-        frameRenderer.drawColumnLabels(masterFrame, layout, false);
-        frameRenderer.drawRowLabels(masterFrame, layout);
 
         frameRenderer.drawPlayerPanel(masterFrame, username2 + " - Black", scoreManager.getBlackScore(), historyManager.getBlackMoves(),
                 layout.leftPanelX(), layout.boardY(), layout.boardSize(), layout.panelWidth());

@@ -1,20 +1,20 @@
 package org.example.view;
 
-import java.awt.Dimension;
-
 public class BoardImageCache {
-    private final String boardImagePath;
+    private final int rows;
+    private final int cols;
 
     private Img cachedBaseBoard;
     private int cachedSize = -1;
 
-    public BoardImageCache(String boardImagePath) {
-        this.boardImagePath = boardImagePath;
+    public BoardImageCache(int rows, int cols) {
+        this.rows = rows;
+        this.cols = cols;
     }
 
     public Img isolatedCopy(int size) {
         if (cachedBaseBoard == null || cachedSize != size) {
-            cachedBaseBoard = new Img().read(boardImagePath, new Dimension(size, size), false, null);
+            cachedBaseBoard = BoardStyle.paintSquares(size, rows, cols);
             cachedSize = size;
         }
         return cachedBaseBoard.copy();

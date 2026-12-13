@@ -1,25 +1,22 @@
 package org.example.view;
 
-import java.awt.Color;
 import java.awt.Dimension;
 
 import org.example.engines.GameSnapshot;
 import org.example.engines.PieceSnapshot;
+import org.example.models.Position;
 import org.example.models.State;
 
 public class ImgRenderer {
-    private static final float STATE_LABEL_FONT_SIZE = 1.0f;
-    private static final int STATE_LABEL_TEXT_MARGIN_PX = 5;
-
     private final BoardGeometry geometry;
     private final PieceImageLoader imageLoader;
     private final BoardImageCache boardImageCache;
     private final PieceAnimationTracker animationTracker;
 
-    public ImgRenderer(String boardPath, BoardGeometry geometry, PieceImageLoader imageLoader) {
+    public ImgRenderer(BoardGeometry geometry, PieceImageLoader imageLoader) {
         this.geometry = geometry;
         this.imageLoader = imageLoader;
-        this.boardImageCache = new BoardImageCache(boardPath);
+        this.boardImageCache = new BoardImageCache(geometry.getRows(), geometry.getCols());
         this.animationTracker = new PieceAnimationTracker(this::durationForState);
     }
 
@@ -34,6 +31,9 @@ public class ImgRenderer {
 
         Img boardFrame = boardImageCache.isolatedCopy(size);
 
+        for (PieceSnapshot piece : snapshot.pieces()) {
+            highlightState(boardFrame, piece);
+        }
         for (PieceSnapshot piece : snapshot.pieces()) {
             drawPiece(boardFrame, piece, size, frameTime);
         }
@@ -67,9 +67,23 @@ public class ImgRenderer {
         y = clamp(y, 0, boardSizePx - targetSize.height);
 
         resizedPiece.drawOn(boardFrame, x, y);
+    }
 
-        boardFrame.putText(piece.state().toString(), x + STATE_LABEL_TEXT_MARGIN_PX,
-                y + geometry.getCellSize() - STATE_LABEL_TEXT_MARGIN_PX, STATE_LABEL_FONT_SIZE, Color.RED, 1);
+    private void highlightState(Img boardFrame, PieceSnapshot piece) {
+        int cell = geometry.getCellSize();
+        switch (piece.state()) {
+            case MOVING -> {
+                Position target = piece.targetPosition() != null ? piece.targetPosition() : piece.position();
+                BoardStyle.fillSquare(boardFrame, target.getRow(), target.getColumn(), cell, BoardStyle.MOVE_TARGET);
+            }
+            case JUMPING -> BoardStyle.fillSquare(boardFrame, piece.position().getRow(),
+                    piece.position().getColumn(), cell, BoardStyle.JUMP);
+            case SHORT_REST -> BoardStyle.fillSquare(boardFrame, piece.position().getRow(),
+                    piece.position().getColumn(), cell, BoardStyle.SHORT_REST);
+            case LONG_REST -> BoardStyle.fillSquare(boardFrame, piece.position().getRow(),
+                    piece.position().getColumn(), cell, BoardStyle.LONG_REST);
+            default -> { }
+        }
     }
 
     private long durationForState(PieceSnapshot piece) {

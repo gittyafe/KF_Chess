@@ -46,10 +46,6 @@ public class ImgRenderer {
         return boardFrame;
     }
 
-    private void drawPiece(Img boardFrame, PieceSnapshot piece, int boardSizePx) {
-        drawPiece(boardFrame, piece, boardSizePx, System.currentTimeMillis());
-    }
-
     private void drawPiece(Img boardFrame, PieceSnapshot piece, int boardSizePx, long frameTime) {
         long stateStartTime = animationTracker.stateStartTimeOf(piece.id(), frameTime);
 

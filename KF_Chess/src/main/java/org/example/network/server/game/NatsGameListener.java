@@ -10,11 +10,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class NatsGameListener {
 
-    private final RoomRegistry roomRegistry;
-
     public NatsGameListener(RoomRegistry roomRegistry) {
-        this.roomRegistry = roomRegistry;
-
         NatsBridge.subscribe("game.events.*", (subject, rawJson) -> {
             String roomId = extractRoomIdFromSubject(subject);
             GameRoom localRoom = roomRegistry.getRoom(roomId);

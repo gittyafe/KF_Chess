@@ -60,7 +60,6 @@ public class GameLifecycleManager {
         eventBus.subscribe("MATCH_FOUND", data -> {
             Object[] matchPayload = (Object[]) data;
             String assignedRoomId = (String) matchPayload[0];
-            String opponent = (String) matchPayload[1];
 
             this.currentRoomId = assignedRoomId;
 

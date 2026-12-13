@@ -1,6 +1,5 @@
 package org.example.network.server.room;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.example.database.RedisManager;
 import org.example.network.server.connection.NatsWebSocketSessionAdapter;
@@ -40,10 +39,8 @@ public class MatchmakingManager {
 
     private final Map<String, QueueEntry> localEntries = new ConcurrentHashMap<>();
     private final ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();
-    private final ObjectMapper objectMapper;
 
-    public MatchmakingManager(ObjectMapper objectMapper) {
-        this.objectMapper = objectMapper;
+    public MatchmakingManager() {
         this.scheduler.scheduleAtFixedRate(this::processQueue, 2, 2, TimeUnit.SECONDS);
     }
 

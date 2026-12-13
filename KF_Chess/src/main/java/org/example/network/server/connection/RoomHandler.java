@@ -1,5 +1,6 @@
 package org.example.network.server.connection;
 
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.example.network.server.room.GameRoom;
@@ -13,6 +14,7 @@ import java.util.Map;
 @Slf4j
 @Component
 public class RoomHandler {
+    private static final TypeReference<Map<String, Object>> JSON_OBJECT = new TypeReference<>() {};
 
     private final ObjectMapper objectMapper;
 
@@ -22,7 +24,7 @@ public class RoomHandler {
 
     public void processCreateRoomRequest(WebSocketSession session, String payload, RoomRegistry registry) {
         try {
-            Map<String, Object> root = objectMapper.readValue(payload, Map.class);
+            Map<String, Object> root = objectMapper.readValue(payload, JSON_OBJECT);
             String roomId = root.get("roomId") != null ? root.get("roomId").toString().trim() : "";
             String username = root.get("username") != null ? root.get("username").toString().trim() : "";
 

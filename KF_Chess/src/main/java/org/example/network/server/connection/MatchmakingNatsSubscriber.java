@@ -1,5 +1,6 @@
 package org.example.network.server.connection;
 
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.example.database.UserRepository;
@@ -14,6 +15,7 @@ import java.util.Map;
 @Slf4j
 @Component
 public class MatchmakingNatsSubscriber {
+    private static final TypeReference<Map<String, Object>> JSON_OBJECT = new TypeReference<>() {};
 
     private final MatchmakingManager matchmakingManager;
     private final RoomRegistry roomRegistry;
@@ -34,7 +36,7 @@ public class MatchmakingNatsSubscriber {
 
     private void handleMatchmakingRequest(String sessionId, String payload) {
         try {
-            Map<String, Object> root = objectMapper.readValue(payload, Map.class);
+            Map<String, Object> root = objectMapper.readValue(payload, JSON_OBJECT);
             String type = (String) root.get("type");
             if (type == null) return;
 

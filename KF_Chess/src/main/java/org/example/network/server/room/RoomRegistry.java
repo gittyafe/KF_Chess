@@ -53,6 +53,7 @@ public class RoomRegistry {
         public char color;
         public String roomId;
 
+        @SuppressWarnings("unused")
         public SessionRecord() {
         }
 

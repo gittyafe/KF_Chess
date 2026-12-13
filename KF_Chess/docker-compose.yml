@@ -10,6 +10,10 @@ services:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d kfchess"]
+      interval: 3s
+      retries: 20
 
   redis:
     image: redis:7-alpine
@@ -23,6 +27,34 @@ services:
     ports:
       - "4222:4222"
       - "8222:8222"
+
+  server:
+    build: .
+    container_name: kfchess-server
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/kfchess
+      REDIS_HOST: redis
+      NATS_URL: nats://nats:4222
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+      nats:
+        condition: service_started
+    restart: unless-stopped
+
+  ngrok:
+    image: ngrok/ngrok:latest
+    container_name: kfchess-ngrok
+    command: http server:8080 --domain=${NGROK_DOMAIN:-upheld-backup-seclusion.ngrok-free.dev} --config /etc/ngrok/ngrok.yml
+    volumes:
+      - ${LOCALAPPDATA}/ngrok/ngrok.yml:/etc/ngrok/ngrok.yml:ro
+    depends_on:
+      - server
+    restart: unless-stopped
 
 volumes:
   pgdata:

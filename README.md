@@ -54,24 +54,23 @@ The client connects to the public game server by default. To use another server,
 
 ## Hosting the server
 
-Requirements: Java 22+, Maven, Docker.
+Requirements: Docker. For public access, an [ngrok](https://ngrok.com) account with a static domain and an authtoken saved by `ngrok config add-authtoken`.
 
 ```bash
 cd KF_Chess
-docker compose up -d          # PostgreSQL, Redis and NATS
-mvn spring-boot:run -Dspring-boot.run.mainClass=org.example.network.server.connection.ServerApplication
+docker compose up -d --build
 ```
 
-The server listens on `ws://localhost:8080/chess`. To let players outside your network connect, expose it with a tunnel such as [ngrok](https://ngrok.com):
+This starts PostgreSQL, Redis, NATS, the game server (`ws://localhost:8080/chess`) and an ngrok tunnel that makes it reachable from the internet. Set `NGROK_DOMAIN` in a `.env` file next to `docker-compose.yml` to use your own domain. The ngrok container reads the authtoken from `%LOCALAPPDATA%\ngrok\ngrok.yml` (Windows).
 
-```bash
-ngrok http --domain=<your-static-domain> 8080
-```
+Stop everything with `docker compose down`.
 
 ## Development
 
 ```bash
 cd KF_Chess
+docker compose up -d postgres redis nats   # infrastructure only
+mvn spring-boot:run -Dspring-boot.run.mainClass=org.example.network.server.connection.ServerApplication
 mvn exec:java                 # run the desktop client from source
 mvn test                      # run the tests
 ```

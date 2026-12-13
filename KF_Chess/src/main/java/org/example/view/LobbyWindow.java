@@ -15,6 +15,7 @@ public class LobbyWindow {
     private final JPanel mainPanel;
 
     private RoomDialog activeRoomDialog = null;
+    private final JLabel playerInfoLabel = new JLabel(" ");
 
     public enum LobbyState { LOGIN, LOBBY, SEARCHING }
 
@@ -119,6 +120,10 @@ public class LobbyWindow {
         title.setForeground(TEXT_TITLE);
         title.setAlignmentX(Component.CENTER_ALIGNMENT);
 
+        playerInfoLabel.setFont(new Font("Segoe UI Semibold", Font.PLAIN, 15));
+        playerInfoLabel.setForeground(TEXT_TITLE);
+        playerInfoLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
+
         JLabel subtitle = new JLabel("Choose how you want to play");
         subtitle.setFont(FONT_SUB);
         subtitle.setForeground(TEXT_MUTED);
@@ -133,9 +138,11 @@ public class LobbyWindow {
         btnRoom.setMaximumSize(new Dimension(300, 46));
 
         panel.add(title);
-        panel.add(Box.createVerticalStrut(6));
+        panel.add(Box.createVerticalStrut(8));
+        panel.add(playerInfoLabel);
+        panel.add(Box.createVerticalStrut(4));
         panel.add(subtitle);
-        panel.add(Box.createVerticalStrut(30));
+        panel.add(Box.createVerticalStrut(26));
         panel.add(btnPlay);
         panel.add(Box.createVerticalStrut(14));
         panel.add(btnRoom);
@@ -193,6 +200,10 @@ public class LobbyWindow {
 
     private void registerEventBusListeners() {
         GameEventBus.getInstance().subscribe("LOGIN_SUCCESS", data -> {
+            if (data instanceof Object[] payload && payload.length > 2) {
+                String text = payload[0] + "  \u00b7  Rating " + payload[2];
+                SwingUtilities.invokeLater(() -> playerInfoLabel.setText(text));
+            }
             switchState(LobbyState.LOBBY);
         });
 

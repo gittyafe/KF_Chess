@@ -38,6 +38,16 @@ class ServerAddressTest {
     }
 
     @Test
+    void configuredServerCanBeOverriddenForDevelopment() {
+        System.setProperty("kf.server", " localhost:8080 ");
+        try {
+            assertEquals("localhost:8080", ServerAddress.configured());
+        } finally {
+            System.clearProperty("kf.server");
+        }
+    }
+
+    @Test
     void defaultAddressIsTheNgrokTunnel() {
         assertEquals("wss://upheld-backup-seclusion.ngrok-free.dev/chess",
                 ServerAddress.toWebSocketUrl(ServerAddress.DEFAULT));

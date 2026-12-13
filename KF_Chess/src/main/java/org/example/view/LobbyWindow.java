@@ -2,7 +2,6 @@ package org.example.view;
 
 import lombok.extern.slf4j.Slf4j;
 import org.example.bus.GameEventBus;
-import org.example.network.client.ServerAddress;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
@@ -20,7 +19,7 @@ public class LobbyWindow {
     public enum LobbyState { LOGIN, LOBBY, SEARCHING }
 
     public interface LobbyEventListener {
-        void onLoginRequested(String serverAddress, String username, String password);
+        void onLoginRequested(String username, String password);
         void onFindMatchRequested();
         void onCancelMatchmakingRequested();
         void onCreateRoomRequested(String roomId);
@@ -41,7 +40,7 @@ public class LobbyWindow {
     public LobbyWindow(LobbyEventListener listener) {
         frame = new JFrame("Kung Fu Chess - Launcher");
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        frame.setSize(420, 470);
+        frame.setSize(420, 360);
         frame.setLocationRelativeTo(null);
         frame.setResizable(false);
 
@@ -81,11 +80,8 @@ public class LobbyWindow {
         title.setForeground(TEXT_TITLE);
         title.setAlignmentX(Component.CENTER_ALIGNMENT);
 
-        JTextField serverField = new JTextField(ServerAddress.loadLast(), 10);
-        serverField.setToolTipText("e.g. localhost:8080 or abc-def.trycloudflare.com");
         JTextField userField = new JTextField(10);
         JPasswordField passField = new JPasswordField(10);
-        styleField(serverField);
         styleField(userField);
         styleField(passField);
 
@@ -100,44 +96,16 @@ public class LobbyWindow {
         panel.add(createFieldPanel("Password:", passField));
         panel.add(Box.createVerticalStrut(25));
         panel.add(btnLogin);
-        panel.add(Box.createVerticalStrut(12));
-        addAdvancedServerSection(panel, serverField);
 
         btnLogin.addActionListener(e -> {
             String user = userField.getText().trim();
             String pass = new String(passField.getPassword()).trim();
-            String server = serverField.getText().trim();
             if (!user.isEmpty() && !pass.isEmpty()) {
-                listener.onLoginRequested(server, user, pass);
+                listener.onLoginRequested(user, pass);
             }
         });
 
         return panel;
-    }
-
-    private void addAdvancedServerSection(JPanel panel, JTextField serverField) {
-        JPanel serverPanel = createFieldPanel("Server:", serverField);
-        serverPanel.setVisible(false);
-
-        JButton toggle = new JButton("Advanced settings +");
-        toggle.setFont(FONT_SUB);
-        toggle.setForeground(TEXT_MUTED);
-        toggle.setContentAreaFilled(false);
-        toggle.setBorderPainted(false);
-        toggle.setFocusPainted(false);
-        toggle.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        toggle.setAlignmentX(Component.CENTER_ALIGNMENT);
-        toggle.addActionListener(e -> {
-            boolean show = !serverPanel.isVisible();
-            serverPanel.setVisible(show);
-            toggle.setText(show ? "Advanced settings -" : "Advanced settings +");
-            panel.revalidate();
-            panel.repaint();
-        });
-
-        panel.add(toggle);
-        panel.add(Box.createVerticalStrut(6));
-        panel.add(serverPanel);
     }
 
     private JPanel createLobbyPanel(LobbyEventListener listener) {

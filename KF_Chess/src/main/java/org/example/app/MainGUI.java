@@ -34,17 +34,16 @@ public class MainGUI {
 
         LobbyWindow lobbyWindow = new LobbyWindow(new LobbyWindow.LobbyEventListener() {
             @Override
-            public void onLoginRequested(String serverAddress, String username, String password) {
+            public void onLoginRequested(String username, String password) {
                 lifecycleManager.setCurrentUsername(username);
 
                 String serverUrl;
                 try {
-                    serverUrl = ServerAddress.toWebSocketUrl(serverAddress);
+                    serverUrl = ServerAddress.toWebSocketUrl(ServerAddress.configured());
                 } catch (IllegalArgumentException e) {
                     GameEventBus.getInstance().publish(GameServerEvents.LOGIN_REJECTED, e.getMessage());
                     return;
                 }
-                ServerAddress.save(serverAddress);
                 networkClient.connect(serverUrl);
                 networkClient.sendLogin(username, password);
             }

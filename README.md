@@ -50,7 +50,7 @@ KF_Chess/packaging/   script that builds the Windows client zip
 2. Unzip it and run `KF_Chess.exe`. If Windows SmartScreen warns about an unknown app, choose **More info → Run anyway**.
 3. Register, log in, and either join matchmaking or create a room and share its name.
 
-The client connects to the public game server by default. To use another server, open **Advanced settings** on the login screen and enter its address (for example `localhost:8080`).
+The client always connects to the public game server.
 
 ## Hosting the server
 
@@ -71,7 +71,7 @@ Stop everything with `docker compose down`.
 cd KF_Chess
 docker compose up -d postgres redis nats   # infrastructure only
 mvn spring-boot:run -Dspring-boot.run.mainClass=org.example.network.server.connection.ServerApplication
-mvn exec:java                 # run the desktop client from source
+mvn exec:java -Dkf.server=localhost:8080   # run the desktop client against the local server
 mvn test                      # run the tests
 ```
 

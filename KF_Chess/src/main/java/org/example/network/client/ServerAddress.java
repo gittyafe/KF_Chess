@@ -1,13 +1,12 @@
 package org.example.network.client;
 
-import java.util.prefs.Preferences;
-
 public final class ServerAddress {
 
     public static final String DEFAULT = "upheld-backup-seclusion.ngrok-free.dev";
     public static final String LOCAL = "localhost:8080";
     private static final String ENDPOINT_PATH = "/chess";
-    private static final String PREF_KEY = "lastServerAddress";
+    private static final String OVERRIDE_PROPERTY = "kf.server";
+    private static final String OVERRIDE_ENV = "KF_SERVER";
 
     private ServerAddress() {
     }
@@ -42,14 +41,13 @@ public final class ServerAddress {
         return scheme + "://" + rest;
     }
 
-    public static String loadLast() {
-        return prefs().get(PREF_KEY, DEFAULT);
-    }
-
-    public static void save(String address) {
-        if (address != null && !address.isBlank()) {
-            prefs().put(PREF_KEY, address.trim());
+    /** The game server, unless overridden with -Dkf.server=... or the KF_SERVER environment variable. */
+    public static String configured() {
+        String override = System.getProperty(OVERRIDE_PROPERTY);
+        if (override == null || override.isBlank()) {
+            override = System.getenv(OVERRIDE_ENV);
         }
+        return (override == null || override.isBlank()) ? DEFAULT : override.trim();
     }
 
     private static String hostOf(String hostPortPath) {
@@ -62,9 +60,5 @@ public final class ServerAddress {
     private static boolean isLocal(String host) {
         return host.equalsIgnoreCase("localhost")
                 || host.matches("\\d{1,3}(\\.\\d{1,3}){3}");
-    }
-
-    private static Preferences prefs() {
-        return Preferences.userNodeForPackage(ServerAddress.class);
     }
 }

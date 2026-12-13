@@ -17,7 +17,12 @@ public class NatsBridge {
 
     private static final String NATS_URL = System.getenv().getOrDefault("NATS_URL", "nats://localhost:4222");
 
+    /** How long the first connection attempt keeps retrying, e.g. while the NATS container is still starting. */
+    private static final Duration STARTUP_RETRY_WINDOW = Duration.ofSeconds(60);
+    private static final Duration STARTUP_RETRY_DELAY = Duration.ofSeconds(1);
+
     private static volatile Connection nc;
+    private static boolean startupAttempted;
 
     private NatsBridge() {
     }
@@ -40,25 +45,37 @@ public class NatsBridge {
     }
 
     private static void connect() {
+        Options options = new Options.Builder()
+                .server(NATS_URL)
+                .maxReconnects(-1)
+                .reconnectWait(Duration.ofSeconds(1))
+                .connectionListener(NatsBridge::onConnectionEvent)
+                .build();
+        long deadline = startupAttempted ? 0 : System.nanoTime() + STARTUP_RETRY_WINDOW.toNanos();
+        startupAttempted = true;
         try {
-            Options options = new Options.Builder()
-                    .server(NATS_URL)
-                    .maxReconnects(-1)
-                    .reconnectWait(Duration.ofSeconds(1))
-                    .connectionListener(NatsBridge::onConnectionEvent)
-                    .build();
-            nc = Nats.connect(options);
-            log.info("[NATS] Connected successfully to {}", NATS_URL);
-        } catch (IOException | InterruptedException e) {
-            log.error("[NATS ERROR] Failed to connect to NATS at {}. Publish/subscribe calls will keep " +
-                    "retrying this connection lazily on every call until it succeeds.", NATS_URL, e);
-            if (e instanceof InterruptedException) {
-                Thread.currentThread().interrupt();
+            while (true) {
+                try {
+                    nc = Nats.connect(options);
+                    log.info("[NATS] Connected successfully to {}", NATS_URL);
+                    return;
+                } catch (IOException e) {
+                    if (System.nanoTime() >= deadline) {
+                        log.error("[NATS ERROR] Failed to connect to NATS at {}. Publish/subscribe calls will keep " +
+                                "retrying this connection lazily on every call until it succeeds.", NATS_URL, e);
+                        return;
+                    }
+                    log.warn("[NATS] {} is not reachable yet, retrying...", NATS_URL);
+                    Thread.sleep(STARTUP_RETRY_DELAY.toMillis());
+                }
             }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
         }
     }
 
     private static void onConnectionEvent(Connection connection, ConnectionListener.Events type) {
+        if (connection != nc) return;
         switch (type) {
             case DISCONNECTED -> log.warn("[NATS] Disconnected from {} -- will keep retrying.", NATS_URL);
             case RECONNECTED -> log.info("[NATS] Reconnected to {}", NATS_URL);

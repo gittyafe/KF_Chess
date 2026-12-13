@@ -73,6 +73,30 @@ class GameRoomTest {
     }
 
     @Test
+    void addPlayer_sameSessionJoiningTwice_keepsOneSeatAndOneSession() {
+        room.addPlayer(white, "alice");
+        GameRoom.JoinResult result = room.addPlayer(white, "alice");
+
+        assertEquals(GameRoom.JoinRole.WHITE, result.role());
+        assertNull(room.getBlackUsername());
+        assertFalse(room.isStarted());
+        assertEquals(1, room.getSessions().size());
+    }
+
+    @Test
+    void addPlayer_seatedUserFromNewSession_rebindsSeatWithoutRestartingGame() {
+        seatBothPlayers();
+        WebSocketSession secondWindow = session("w2");
+
+        GameRoom.JoinResult result = room.addPlayer(secondWindow, "alice");
+
+        assertEquals(GameRoom.JoinRole.WHITE, result.role());
+        assertEquals(2, room.getSessions().size());
+        assertTrue(room.getSessions().stream().anyMatch(s -> s.getId().equals("w2")));
+        assertEquals(1, roomMessagesOfType("GAME_STARTED"));
+    }
+
+    @Test
     void addPlayer_third_isSpectator_andGetsPrivateCatchUp() throws Exception {
         seatBothPlayers();
         WebSocketSession spectator = session("spec1");

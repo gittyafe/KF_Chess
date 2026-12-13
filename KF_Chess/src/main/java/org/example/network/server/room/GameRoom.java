@@ -86,6 +86,15 @@ public class GameRoom {
     public String getRoomId() { return roomId; }
 
     public synchronized JoinResult addPlayer(WebSocketSession session, String username) {
+        JoinRole existingSeat = players.seatOf(username);
+        if (existingSeat != null) {
+            players.reconnect(session, username);
+            if (players.isStarted()) {
+                messenger.sendGameStateTo(session);
+            }
+            return JoinResult.of(existingSeat);
+        }
+
         JoinResult result = players.addPlayer(session, username, roomId);
 
         switch (result.role()) {

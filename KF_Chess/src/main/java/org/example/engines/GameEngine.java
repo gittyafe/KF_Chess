@@ -124,7 +124,7 @@ public class GameEngine {
             rta.setShortRest(piece);
         } else if(piece.getState() == State.MOVING){
             String time = "00:" + String.format("%.3f", System.currentTimeMillis() % 60000 / 1000.0);
-            notifyMoveListeners(time,piece.getSquare().toString(), piece.getColor());
+            notifyMoveListeners(time, piece.getSquare().toString() + destination, piece.getColor());
             rta.setLongRest(piece);
             piece.setState(State.LONG_REST);
         }

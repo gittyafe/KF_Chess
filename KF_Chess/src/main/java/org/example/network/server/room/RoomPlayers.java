@@ -41,6 +41,13 @@ public class RoomPlayers {
         return GameRoom.JoinResult.of(GameRoom.JoinRole.SPECTATOR);
     }
 
+    public synchronized GameRoom.JoinRole seatOf(String username) {
+        if (username == null) return null;
+        if (username.equalsIgnoreCase(whiteUsername)) return GameRoom.JoinRole.WHITE;
+        if (username.equalsIgnoreCase(blackUsername)) return GameRoom.JoinRole.BLACK;
+        return null;
+    }
+
     public synchronized boolean reconnect(WebSocketSession newSession, String username) {
         boolean isWhite = username.equalsIgnoreCase(whiteUsername);
         boolean isBlack = !isWhite && username.equalsIgnoreCase(blackUsername);

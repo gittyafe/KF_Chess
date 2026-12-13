@@ -132,6 +132,22 @@ class GameEngineTest {
         }
 
         @Test
+        @DisplayName("A completed move is logged with its source and destination squares")
+        void arrivedPiece_CompletedMove_LogsSourceAndDestination() {
+            Position from = new Position(6, 4);
+            Position to = new Position(4, 4);
+            Piece pawn = new Piece(1, 'w', 'P', from);
+            pawn.setState(State.MOVING);
+            java.util.List<String> logged = new java.util.ArrayList<>();
+            gameEngine.addMoveListener((time, move, color) -> logged.add(move));
+
+            when(board.queryPieceAt(to)).thenReturn(null);
+            gameEngine.arrivedPiece(new MovingPiece(pawn, to, 0, false));
+
+            assertEquals(java.util.List.of("e7e5"), logged);
+        }
+
+        @Test
         @DisplayName("White Pawn reaching index row 0 should promote to Queen")
         void arrivedPiece_PawnReachesEndRow_PromotesToQueen() {
             Position dest = new Position(0, 5);

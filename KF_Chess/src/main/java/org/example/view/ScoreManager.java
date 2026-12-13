@@ -1,43 +1,30 @@
 package org.example.view;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import org.example.engines.CaptureListener;
 
 public class ScoreManager implements CaptureListener {
-    private int whiteScore = 0;
-    private int blackScore = 0;
+    private final List<Character> capturedByWhite = new ArrayList<>();
+    private final List<Character> capturedByBlack = new ArrayList<>();
 
-    public int getWhiteScore() {
-        return whiteScore;
+    public synchronized List<Character> getCapturedByWhite() {
+        return List.copyOf(capturedByWhite);
     }
 
-    public int getBlackScore() {
-        return blackScore;
+    public synchronized List<Character> getCapturedByBlack() {
+        return List.copyOf(capturedByBlack);
     }
 
     @Override
-    public void onPieceCaptured(char capturedType, char capturingColor) {
-        int points = getValue(capturedType);
-        if (points <= 0) {
-            return;
-        }
-
+    public synchronized void onPieceCaptured(char capturedType, char capturingColor) {
+        char type = Character.toUpperCase(capturedType);
         char color = Character.toLowerCase(capturingColor);
         if (color == 'w') {
-            whiteScore += points;
+            capturedByWhite.add(type);
         } else if (color == 'b') {
-            blackScore += points;
-        }
-    }
-
-    private int getValue(char pieceType) {
-        pieceType = Character.toLowerCase(pieceType);
-        switch (pieceType) {
-            case 'p': return 1;
-            case 'n': return 3;
-            case 'b': return 3;
-            case 'r': return 5;
-            case 'q': return 9;
-            default: return 0;
+            capturedByBlack.add(type);
         }
     }
 }

@@ -1,6 +1,5 @@
 package org.example.view;
 
-import java.awt.Color;
 import java.util.List;
 
 import org.example.engines.MoveEntry;
@@ -16,70 +15,20 @@ public class FrameRenderer {
 
     public void drawBackground(Img frame, int width, int height) {
         frame.fillRect(0, 0, width, height, BACKGROUND_COLOR);
-        drawOutline(frame, 0, 0, width, height, FRAME_BORDER_COLOR, FRAME_BORDER_THICKNESS_PX);
     }
 
     public void drawBoardFrame(Img frame, BoardLayoutCalculator.Metrics layout) {
         BoardStyle.paintFrame(frame, layout.boardX(), layout.boardY(), layout.boardSize(),
-                geometry.getRows(), geometry.getCols());
+                geometry.getRows(), geometry.getCols(), layout.scale());
     }
 
-    public void drawPlayerPanel(Img frame, String playerName, int score, List<MoveEntry> moves,
-                                 int x, int boardY, int boardSize, int panelWidth) {
-        int centerX = x + (panelWidth / 2);
-
-        drawCenteredText(frame, "Player: " + playerName, centerX, boardY - PANEL_NAME_LABEL_OFFSET_Y,
-                PANEL_TITLE_FONT_SIZE, Color.BLACK);
-
-        drawScoreBox(frame, score, x, boardY, panelWidth, centerX);
-        drawMoveTable(frame, moves, x, boardY, boardSize, panelWidth);
-    }
-
-    private void drawScoreBox(Img frame, int score, int x, int boardY, int panelWidth, int centerX) {
-        frame.fillRect(x, boardY, panelWidth, SCORE_BOX_HEIGHT_PX, Color.WHITE);
-        drawOutline(frame, x, boardY, panelWidth, SCORE_BOX_HEIGHT_PX, PANEL_BORDER_COLOR, 1);
-        drawCenteredText(frame, "SCORE: " + score, centerX, boardY + SCORE_TEXT_OFFSET_Y,
-                PANEL_TITLE_FONT_SIZE, SCORE_TEXT_COLOR);
-    }
-
-    private void drawMoveTable(Img frame, List<MoveEntry> moves, int x, int boardY, int boardSize, int panelWidth) {
-        int tableY = boardY + TABLE_TOP_MARGIN_PX;
-        int tableHeight = boardSize - TABLE_TOP_MARGIN_PX;
-
-        frame.fillRect(x, tableY, panelWidth, tableHeight, Color.WHITE);
-        drawOutline(frame, x, tableY, panelWidth, tableHeight, PANEL_BORDER_COLOR, 1);
-
-        frame.fillRect(x, tableY, panelWidth, TABLE_HEADER_HEIGHT_PX, PANEL_TABLE_HEADER_BG);
-        frame.putText("Time", x + TABLE_CELL_LEFT_PADDING_PX, tableY + TABLE_HEADER_TEXT_OFFSET_Y,
-                TABLE_HEADER_FONT_SIZE, Color.BLACK, 2);
-        frame.putText("Move", x + (panelWidth / 2) + TABLE_CELL_LEFT_PADDING_PX, tableY + TABLE_HEADER_TEXT_OFFSET_Y,
-                TABLE_HEADER_FONT_SIZE, Color.BLACK, 2);
-
-        int rowY = tableY + TABLE_HEADER_HEIGHT_PX;
-        int maxRows = (tableHeight - TABLE_HEADER_HEIGHT_PX) / TABLE_ROW_HEIGHT_PX;
-
-        for (int i = 0; i < Math.min(moves.size(), maxRows); i++) {
-            MoveEntry move = moves.get(i);
-            if (i % 2 == 1) {
-                frame.fillRect(x, rowY, panelWidth, TABLE_ROW_HEIGHT_PX, PANEL_TABLE_ALT_ROW_BG);
-            }
-            frame.putText(move.timeString(), x + TABLE_CELL_LEFT_PADDING_PX, rowY + TABLE_CELL_TEXT_OFFSET_Y,
-                    TABLE_CELL_FONT_SIZE, Color.DARK_GRAY, 0);
-            frame.putText(move.moveNotation(), x + (panelWidth / 2) + TABLE_CELL_LEFT_PADDING_PX,
-                    rowY + TABLE_CELL_TEXT_OFFSET_Y, TABLE_CELL_FONT_SIZE, Color.BLACK, 0);
-            rowY += TABLE_ROW_HEIGHT_PX;
-        }
-    }
-
-    private void drawCenteredText(Img frame, String text, int centerX, int y, float fontSize, Color color) {
-        int textWidth = (int) (text.length() * fontSize * AVG_GLYPH_WIDTH_PER_FONT_UNIT);
-        frame.putText(text, centerX - textWidth / 2, y, fontSize, color, 2);
-    }
-
-    private void drawOutline(Img frame, int x, int y, int w, int h, Color color, int thickness) {
-        frame.fillRect(x, y, w, thickness, color);
-        frame.fillRect(x, y + h - thickness, w, thickness, color);
-        frame.fillRect(x, y, thickness, h, color);
-        frame.fillRect(x + w - thickness, y, thickness, h, color);
+    public void drawPlayerPanel(Img frame, String playerName, boolean white, boolean you,
+                                List<Img> capturedIcons, List<MoveEntry> moves, int x, BoardLayoutCalculator.Metrics layout) {
+        int cell = geometry.getCellSize();
+        int frameThickness = BoardStyle.frameThickness(cell, layout.scale());
+        int top = layout.boardY() - frameThickness;
+        int height = cell * geometry.getRows() + 2 * frameThickness;
+        PlayerPanelStyle.paint(frame, playerName, white, you, capturedIcons, moves, x, top, layout.panelWidth(), height,
+                layout.scale());
     }
 }

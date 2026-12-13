@@ -85,7 +85,8 @@ public class GameLifecycleManager {
                         GameFrameComposer.BoardUpdatePayload payload = new GameFrameComposer.BoardUpdatePayload(
                                 snapshot,
                                 window.getWidth(),
-                                window.getHeight()
+                                window.getHeight(),
+                                window.getScale()
                         );
                         eventBus.publish(org.example.bus.GameServerEvents.BOARD_UPDATE, payload);
                     } finally {
@@ -119,23 +120,28 @@ public class GameLifecycleManager {
         SwingUtilities.invokeLater(() -> {
             if (activeWindow != null) return;
 
-            GameWindow window = new GameWindow("KF Chess - Room: " + (currentRoomId != null ? currentRoomId : "Main"), 1400, 780, geometry);
+            GameWindow window = new GameWindow(currentRoomId != null ? currentRoomId : "Main", 1440, 900, geometry);
             activeWindow = window;
 
             window.init(controller);
             window.updateRole(userRole);
 
-            GameFrameComposer composer = new GameFrameComposer(boardRenderer, historyManager, geometry, scoreManager, whiteUser, blackUser);
+            GameFrameComposer composer = new GameFrameComposer(boardRenderer, historyManager, geometry, scoreManager, whiteUser, blackUser, userRole);
             new GameWindowBusBridge(window, composer);
 
-            if (controller.getLatestSnapshot() != null) {
-                GameFrameComposer.BoardUpdatePayload payload = new GameFrameComposer.BoardUpdatePayload(
-                        controller.getLatestSnapshot(),
-                        window.getWidth(),
-                        window.getHeight()
-                );
-                GameEventBus.getInstance().publish("BOARD_UPDATE", payload);
-            }
+            window.onResize(() -> republishLatestBoard(window));
+            republishLatestBoard(window);
         });
+    }
+
+    private void republishLatestBoard(GameWindow window) {
+        if (controller.getLatestSnapshot() == null) return;
+        GameFrameComposer.BoardUpdatePayload payload = new GameFrameComposer.BoardUpdatePayload(
+                controller.getLatestSnapshot(),
+                window.getWidth(),
+                window.getHeight(),
+                window.getScale()
+        );
+        GameEventBus.getInstance().publish("BOARD_UPDATE", payload);
     }
 }

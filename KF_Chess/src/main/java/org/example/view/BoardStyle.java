@@ -54,7 +54,7 @@ public final class BoardStyle {
         g.dispose();
     }
 
-    public static void paintFrame(Img frame, int boardX, int boardY, int boardSize, int rows, int cols) {
+    public static void paintFrame(Img frame, int boardX, int boardY, int boardSize, int rows, int cols, double scale) {
         BufferedImage target = frame.get();
         Graphics2D g = target.createGraphics();
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
@@ -62,41 +62,45 @@ public final class BoardStyle {
 
         int cell = boardSize / cols;
         int grid = cell * cols;
-        int t = frameThickness(cell);
+        int t = frameThickness(cell, scale);
+        double radius = FRAME_CORNER_RADIUS_PX * scale;
         double x = boardX - t;
         double y = boardY - t;
         double size = grid + 2.0 * t;
 
         for (int i = SHADOW_LAYERS; i >= 1; i--) {
+            double spread = i * scale;
             g.setColor(new Color(0, 0, 0, 10));
-            g.fill(new RoundRectangle2D.Double(x - i, y - i + SHADOW_OFFSET_Y_PX, size + 2 * i, size + 2 * i,
-                    FRAME_CORNER_RADIUS_PX + i, FRAME_CORNER_RADIUS_PX + i));
+            g.fill(new RoundRectangle2D.Double(x - spread, y - spread + SHADOW_OFFSET_Y_PX * scale,
+                    size + 2 * spread, size + 2 * spread, radius + spread, radius + spread));
         }
 
         g.setColor(FRAME);
-        g.fill(new RoundRectangle2D.Double(x, y, size, size, FRAME_CORNER_RADIUS_PX, FRAME_CORNER_RADIUS_PX));
+        g.fill(new RoundRectangle2D.Double(x, y, size, size, radius, radius));
         g.setColor(FRAME_HIGHLIGHT);
-        g.setStroke(new BasicStroke(1.5f));
-        g.draw(new RoundRectangle2D.Double(x + 1, y + 1, size - 2, size - 2,
-                FRAME_CORNER_RADIUS_PX, FRAME_CORNER_RADIUS_PX));
+        g.setStroke(new BasicStroke((float) (1.5 * scale)));
+        g.draw(new RoundRectangle2D.Double(x + scale, y + scale, size - 2 * scale, size - 2 * scale, radius, radius));
 
         g.setColor(FRAME_INNER_EDGE);
-        g.setStroke(new BasicStroke(2f));
+        g.setStroke(new BasicStroke((float) (2 * scale)));
         g.drawRect(boardX - 1, boardY - 1, grid + 1, grid + 1);
 
-        paintCoordinates(g, boardX, boardY, cell, rows, cols);
+        paintCoordinates(g, boardX, boardY, cell, rows, cols, scale);
         g.dispose();
     }
 
-    private static int frameThickness(int cell) {
-        return Math.max(MIN_FRAME_THICKNESS_PX, Math.min(MAX_FRAME_THICKNESS_PX, cell * 2 / 5));
+    static int frameThickness(int cell, double scale) {
+        int logicalCell = (int) (cell / scale);
+        int logical = Math.max(MIN_FRAME_THICKNESS_PX, Math.min(MAX_FRAME_THICKNESS_PX, logicalCell * 2 / 5));
+        return (int) Math.round(logical * scale);
     }
 
-    private static void paintCoordinates(Graphics2D g, int boardX, int boardY, int cell, int rows, int cols) {
-        g.setFont(new Font("Segoe UI", Font.BOLD, Math.max(10, Math.min(14, cell / 5))));
+    private static void paintCoordinates(Graphics2D g, int boardX, int boardY, int cell, int rows, int cols, double scale) {
+        int logicalSize = Math.max(10, Math.min(14, (int) (cell / scale) / 5));
+        g.setFont(new Font("Segoe UI", Font.BOLD, (int) Math.round(logicalSize * scale)));
         g.setColor(COORDINATE_TEXT);
         FontMetrics fm = g.getFontMetrics();
-        int half = frameThickness(cell) / 2;
+        int half = frameThickness(cell, scale) / 2;
         int textMiddle = (fm.getAscent() - fm.getDescent()) / 2;
         int gridWidth = cell * cols;
         int gridHeight = cell * rows;

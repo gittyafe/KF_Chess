@@ -1,6 +1,10 @@
 package org.example.view;
 
 import java.awt.Dimension;
+import java.awt.Graphics2D;
+import java.awt.image.BufferedImage;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 import org.example.engines.GameSnapshot;
 import org.example.engines.PieceSnapshot;
@@ -12,6 +16,7 @@ public class ImgRenderer {
     private final PieceImageLoader imageLoader;
     private final BoardImageCache boardImageCache;
     private final PieceAnimationTracker animationTracker;
+    private final Map<String, Img> pieceIcons = new ConcurrentHashMap<>();
 
     public ImgRenderer(BoardGeometry geometry, PieceImageLoader imageLoader) {
         this.geometry = geometry;
@@ -84,6 +89,38 @@ public class ImgRenderer {
                     piece.position().getColumn(), cell, BoardStyle.LONG_REST);
             default -> { }
         }
+    }
+
+    public Img pieceIcon(char color, char type) {
+        return pieceIcons.computeIfAbsent(color + "" + type, key -> {
+            AnimationConfig config = imageLoader.getAnimation(color, type, "idle");
+            return (config == null || config.getFrames().isEmpty()) ? null : trimTransparentEdges(config.getFrames().get(0));
+        });
+    }
+
+    private static Img trimTransparentEdges(Img source) {
+        BufferedImage image = source.get();
+        int minX = image.getWidth(), minY = image.getHeight(), maxX = -1, maxY = -1;
+        for (int y = 0; y < image.getHeight(); y++) {
+            for (int x = 0; x < image.getWidth(); x++) {
+                if ((image.getRGB(x, y) >>> 24) > 16) {
+                    minX = Math.min(minX, x);
+                    minY = Math.min(minY, y);
+                    maxX = Math.max(maxX, x);
+                    maxY = Math.max(maxY, y);
+                }
+            }
+        }
+        if (maxX < 0) return source;
+
+        int side = Math.max(maxX - minX, maxY - minY) + 1;
+        Img trimmed = new Img().createEmpty(side, side, true);
+        Graphics2D g = trimmed.get().createGraphics();
+        int offsetX = (side - (maxX - minX + 1)) / 2;
+        int offsetY = (side - (maxY - minY + 1)) / 2;
+        g.drawImage(image.getSubimage(minX, minY, maxX - minX + 1, maxY - minY + 1), offsetX, offsetY, null);
+        g.dispose();
+        return trimmed;
     }
 
     private long durationForState(PieceSnapshot piece) {

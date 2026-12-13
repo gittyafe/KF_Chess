@@ -3,8 +3,12 @@ package org.example.view;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.awt.geom.AffineTransform;
+import java.awt.image.BufferedImage;
 
 import org.example.bus.GameEventBus;
 import org.example.controllers.NetworkController;
@@ -12,7 +16,7 @@ import org.example.models.Role;
 
 public class GameWindow {
     private final JFrame frame;
-    private final JLabel imageLabel;
+    private final FrameCanvas canvas;
     private final JLabel statusBoxLabel;
     private final BoardGeometry geometry;
 
@@ -22,41 +26,35 @@ public class GameWindow {
     private record BoardOffset(int x, int y) {}
     private volatile BoardOffset boardOffset = new BoardOffset(0, 0);
 
-    public GameWindow(String title, int initialWidth, int initialHeight, BoardGeometry geometry) {
+    private static final double MAX_SCREEN_FRACTION = 0.92;
+    private static final Dimension MIN_WINDOW_SIZE = new Dimension(960, 640);
+
+    public GameWindow(String roomName, int initialWidth, int initialHeight, BoardGeometry geometry) {
         this.geometry = geometry;
 
-        frame = new JFrame(title);
+        Rectangle screen = GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
+        initialWidth = Math.min(initialWidth, (int) (screen.width * MAX_SCREEN_FRACTION));
+        initialHeight = Math.min(initialHeight, (int) (screen.height * MAX_SCREEN_FRACTION));
+
+        frame = new JFrame("KF Chess - Room: " + roomName);
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         frame.setResizable(true);
+        frame.setMinimumSize(new Dimension(Math.min(MIN_WINDOW_SIZE.width, screen.width),
+                Math.min(MIN_WINDOW_SIZE.height, screen.height)));
         frame.setLayout(new BorderLayout());
 
-        statusBoxLabel = new JLabel("Role: " + Role.UNKNOWN.getDisplayName(), SwingConstants.CENTER);
-        statusBoxLabel.setFont(new Font("Segoe UI", Font.BOLD, 15));
-        statusBoxLabel.setOpaque(true);
-        statusBoxLabel.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(new Color(180, 180, 180), 1),
-                new EmptyBorder(8, 20, 8, 20)
-        ));
+        statusBoxLabel = chip("Watching", new Color(225, 238, 255), new Color(15, 75, 160));
+        statusBoxLabel.setVisible(false);
 
-        disconnectLabel = new JLabel("", SwingConstants.CENTER);
-        disconnectLabel.setFont(new Font("Segoe UI", Font.BOLD, 14));
-        disconnectLabel.setForeground(new Color(220, 53, 69));
-        disconnectLabel.setOpaque(true);
-        disconnectLabel.setBackground(new Color(255, 235, 235));
-        disconnectLabel.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(new Color(220, 53, 69), 1, true),
-                new EmptyBorder(6, 12, 6, 12)
-        ));
+        disconnectLabel = chip("", new Color(255, 235, 235), new Color(200, 40, 55));
         disconnectLabel.setVisible(false);
 
-        JPanel topPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 15, 5));
-        topPanel.add(statusBoxLabel);
-        topPanel.add(disconnectLabel);
-        frame.add(topPanel, BorderLayout.NORTH);
-
-        imageLabel = new JLabel();
-        imageLabel.setPreferredSize(new Dimension(initialWidth, initialHeight));
-        frame.add(imageLabel, BorderLayout.CENTER);
+        canvas = new FrameCanvas();
+        canvas.setLayout(new FlowLayout(FlowLayout.CENTER, 10, 4));
+        canvas.add(statusBoxLabel);
+        canvas.add(disconnectLabel);
+        canvas.setPreferredSize(new Dimension(initialWidth, initialHeight));
+        frame.add(canvas, BorderLayout.CENTER);
 
         registerDisconnectListeners();
         registerGameOver();
@@ -65,12 +63,13 @@ public class GameWindow {
     public void init(NetworkController controller) {
         updateRole(controller.getRole());
 
-        imageLabel.addMouseListener(new MouseAdapter() {
+        canvas.addMouseListener(new MouseAdapter() {
             @Override
             public void mousePressed(MouseEvent e) {
                 BoardOffset offset = boardOffset;
-                int pixelX = e.getX() - offset.x();
-                int pixelY = e.getY() - offset.y();
+                double scale = getScale();
+                int pixelX = (int) (e.getX() * scale) - offset.x();
+                int pixelY = (int) (e.getY() * scale) - offset.y();
 
                 int col = geometry.columnAt(pixelX);
                 int row = geometry.rowAt(pixelY);
@@ -161,25 +160,26 @@ public class GameWindow {
 
 
     public void updateRole(Role role) {
-        SwingUtilities.invokeLater(() -> {
-            statusBoxLabel.setText(role.getDisplayName());
-            switch (role) {
-                case WHITE -> {
-                    statusBoxLabel.setBackground(new Color(245, 245, 245));
-                    statusBoxLabel.setForeground(new Color(20, 20, 20));
-                }
-                case BLACK -> {
-                    statusBoxLabel.setBackground(new Color(40, 40, 40));
-                    statusBoxLabel.setForeground(new Color(240, 240, 240));
-                }
-                case SPECTATOR -> {
-                    statusBoxLabel.setBackground(new Color(225, 238, 255));
-                    statusBoxLabel.setForeground(new Color(15, 75, 160));
-                }
-                default -> {
-                    statusBoxLabel.setBackground(Color.LIGHT_GRAY);
-                    statusBoxLabel.setForeground(Color.DARK_GRAY);
-                }
+        SwingUtilities.invokeLater(() -> statusBoxLabel.setVisible(role == Role.SPECTATOR));
+    }
+
+    private static JLabel chip(String text, Color background, Color foreground) {
+        JLabel label = new JLabel(text, SwingConstants.CENTER);
+        label.setFont(new Font("Segoe UI Semibold", Font.PLAIN, 13));
+        label.setOpaque(true);
+        label.setBackground(background);
+        label.setForeground(foreground);
+        label.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(foreground, 1, true),
+                new EmptyBorder(1, 10, 1, 10)));
+        return label;
+    }
+
+    public void onResize(Runnable listener) {
+        canvas.addComponentListener(new ComponentAdapter() {
+            @Override
+            public void componentResized(ComponentEvent e) {
+                listener.run();
             }
         });
     }
@@ -188,10 +188,43 @@ public class GameWindow {
         this.boardOffset = new BoardOffset(boardX, boardY);
     }
 
-    public int getWidth() { return imageLabel.getWidth(); }
-    public int getHeight() { return imageLabel.getHeight(); }
+    /** Device pixels per logical pixel, e.g. 1.25 at 125% Windows display scaling. */
+    public double getScale() {
+        GraphicsConfiguration config = canvas.getGraphicsConfiguration();
+        if (config == null) {
+            config = GraphicsEnvironment.getLocalGraphicsEnvironment().getDefaultScreenDevice().getDefaultConfiguration();
+        }
+        return config.getDefaultTransform().getScaleX();
+    }
+
+    public int getWidth() { return (int) Math.round(canvas.getWidth() * getScale()); }
+    public int getHeight() { return (int) Math.round(canvas.getHeight() * getScale()); }
 
     public void updateFrame(Img currentFrame) {
-        SwingUtilities.invokeLater(() -> imageLabel.setIcon(new ImageIcon(currentFrame.get())));
+        SwingUtilities.invokeLater(() -> canvas.setFrame(currentFrame.get()));
+    }
+
+    /** Paints frames rendered at device resolution one-to-one, so they are not stretched by display scaling. */
+    private static final class FrameCanvas extends JComponent {
+        private BufferedImage frame;
+
+        void setFrame(BufferedImage frame) {
+            this.frame = frame;
+            repaint();
+        }
+
+        @Override
+        protected void paintComponent(Graphics graphics) {
+            if (frame == null) {
+                graphics.setColor(LayoutConstants.BACKGROUND_COLOR);
+                graphics.fillRect(0, 0, getWidth(), getHeight());
+                return;
+            }
+            Graphics2D g = (Graphics2D) graphics.create();
+            AffineTransform t = g.getTransform();
+            g.setTransform(new AffineTransform(1, 0, 0, 1, Math.round(t.getTranslateX()), Math.round(t.getTranslateY())));
+            g.drawImage(frame, 0, 0, null);
+            g.dispose();
+        }
     }
 }

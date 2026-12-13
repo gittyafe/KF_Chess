@@ -4,8 +4,12 @@ import org.example.bus.GameEventBus;
 import org.example.bus.GameServerEvents;
 import org.example.engines.GameHistoryManager;
 import org.example.engines.GameSnapshot;
+import org.example.models.Role;
 
 import javax.swing.Timer;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Objects;
 import java.util.function.Consumer;
 
 public class GameFrameComposer {
@@ -25,11 +29,13 @@ public class GameFrameComposer {
     private volatile GameSnapshot lastSnapshot;
     private volatile int lastWindowWidth;
     private volatile int lastWindowHeight;
+    private volatile double lastScale = 1.0;
 
     private final Timer renderTimer;
 
     private final String username1;
     private final String username2;
+    private final Role viewerRole;
 
     private final Consumer<Object> onBoardUpdate;
     private final Consumer<Object> onPieceCaptured;
@@ -37,7 +43,8 @@ public class GameFrameComposer {
     private final Consumer<Object> onGameOver;
 
     public GameFrameComposer(ImgRenderer boardRenderer, GameHistoryManager historyManager,
-                             BoardGeometry geometry, ScoreManager scoreManager, String username1, String username2) {
+                             BoardGeometry geometry, ScoreManager scoreManager, String username1, String username2,
+                             Role viewerRole) {
         this.boardRenderer = boardRenderer;
         this.historyManager = historyManager;
         this.geometry = geometry;
@@ -45,12 +52,14 @@ public class GameFrameComposer {
         this.frameRenderer = new FrameRenderer(geometry);
         this.username1 = username1;
         this.username2 = username2;
+        this.viewerRole = viewerRole;
 
         this.onBoardUpdate = data -> {
             BoardUpdatePayload payload = (BoardUpdatePayload) data;
             lastSnapshot = payload.snapshot();
             lastWindowWidth = payload.windowWidth();
             lastWindowHeight = payload.windowHeight();
+            lastScale = payload.scale();
         };
 
         this.onPieceCaptured = data -> {
@@ -78,7 +87,7 @@ public class GameFrameComposer {
         this.renderTimer = new Timer(RENDER_INTERVAL_MS, e -> {
             GameSnapshot snapshot = lastSnapshot;
             if (snapshot == null) return;
-            Img newFrame = composeFrame(snapshot, lastWindowWidth, lastWindowHeight);
+            Img newFrame = composeFrame(snapshot, lastWindowWidth, lastWindowHeight, lastScale);
             GameEventBus.getInstance().publish(GameServerEvents.FRAME_READY, newFrame);
         });
         this.renderTimer.start();
@@ -91,14 +100,15 @@ public class GameFrameComposer {
         GameEventBus.getInstance().unsubscribe(GameServerEvents.GAME_OVER, onGameOver);
     }
 
-    public record BoardUpdatePayload(GameSnapshot snapshot, int windowWidth, int windowHeight) {}
+    /** Window size in device pixels; {@code scale} is device pixels per logical pixel. */
+    public record BoardUpdatePayload(GameSnapshot snapshot, int windowWidth, int windowHeight, double scale) {}
 
     public int getBoardX() { return lastLayout != null ? lastLayout.boardX() : 0; }
     public int getBoardY() { return lastLayout != null ? lastLayout.boardY() : 0; }
 
-    public Img composeFrame(GameSnapshot snapshot, int currentWindowWidth, int currentWindowHeight) {
+    public Img composeFrame(GameSnapshot snapshot, int currentWindowWidth, int currentWindowHeight, double scale) {
         long frameTime = System.currentTimeMillis();
-        BoardLayoutCalculator.Metrics layout = layoutCalculator.calculate(currentWindowWidth, currentWindowHeight);
+        BoardLayoutCalculator.Metrics layout = layoutCalculator.calculate(currentWindowWidth, currentWindowHeight, scale);
         geometry.updateSize(layout.boardSize());
         this.lastLayout = layout;
 
@@ -110,11 +120,32 @@ public class GameFrameComposer {
         Img boardImg = boardRenderer.drawGame(snapshot, frameTime);
         boardImg.drawOn(masterFrame, layout.boardX(), layout.boardY());
 
-        frameRenderer.drawPlayerPanel(masterFrame, username2 + " - Black", scoreManager.getBlackScore(), historyManager.getBlackMoves(),
-                layout.leftPanelX(), layout.boardY(), layout.boardSize(), layout.panelWidth());
-        frameRenderer.drawPlayerPanel(masterFrame, username1 + " - White", scoreManager.getWhiteScore(), historyManager.getWhiteMoves(),
-                layout.rightPanelX(), layout.boardY(), layout.boardSize(), layout.panelWidth());
+        frameRenderer.drawPlayerPanel(masterFrame, username2, false, viewerRole == Role.BLACK,
+                capturedIcons(scoreManager.getCapturedByBlack(), 'w'),
+                historyManager.getBlackMoves(), layout.leftPanelX(), layout);
+        frameRenderer.drawPlayerPanel(masterFrame, username1, true, viewerRole == Role.WHITE,
+                capturedIcons(scoreManager.getCapturedByWhite(), 'b'),
+                historyManager.getWhiteMoves(), layout.rightPanelX(), layout);
 
         return masterFrame;
+    }
+
+    private List<Img> capturedIcons(List<Character> capturedTypes, char capturedColor) {
+        return capturedTypes.stream()
+                .sorted(Comparator.comparingInt(GameFrameComposer::pieceValue).reversed())
+                .map(type -> boardRenderer.pieceIcon(capturedColor, type))
+                .filter(Objects::nonNull)
+                .toList();
+    }
+
+    private static int pieceValue(char type) {
+        return switch (Character.toUpperCase(type)) {
+            case 'K' -> 100;
+            case 'Q' -> 9;
+            case 'R' -> 5;
+            case 'B', 'N' -> 3;
+            case 'P' -> 1;
+            default -> 0;
+        };
     }
 }
